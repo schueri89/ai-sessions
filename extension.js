@@ -3,7 +3,7 @@
 const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
-const { readSessions, watchTargets, getQuotaSummary } = require('./lib/registry');
+const { PROVIDER_KEYS, readProviderSessions, watchEntries, getQuotaSummary } = require('./lib/registry');
 const { DoneStore } = require('./lib/doneStore');
 const { BookmarkStore } = require('./lib/bookmarkStore');
 const { TicketStore, detectTicket, buildJiraUrl } = require('./lib/ticketStore');
@@ -27,8 +27,16 @@ const { AuditManager } = require('./lib/auditManager');
 const { TasksLogManager } = require('./lib/tasksLogManager');
 const { UpdateChecker } = require('./lib/updateChecker');
 
-const POLL_MS = 5000;
+const POLL_ACTIVE_MS = 5000;
+const POLL_IDLE_MS = 15000;
+const POLL_UNFOCUSED_IDLE_MS = 30000;
+const TREE_TIME_REFRESH_MS = 60000;
 const DEBOUNCE_MS = 300;
+
+function computePollIntervalMs({ hasActiveSessions = false, panelVisible = false, windowFocused = true } = {}) {
+  if (hasActiveSessions || panelVisible) return POLL_ACTIVE_MS;
+  return windowFocused ? POLL_IDLE_MS : POLL_UNFOCUSED_IDLE_MS;
+}
 
 const GITHUB_SCOPES = ['user:email'];
 
@@ -68,9 +76,14 @@ class SessionModel {
     this.providerFilter = context.globalState.get('sessionDashboard.providerFilter', 'all');
     this.projectFilter = context.globalState.get('sessionDashboard.projectFilter', 'all');
     this.sessions = [];
+    this.sessionsByProvider = new Map();
     this.quota = null;
     this.signature = '';
     this.isInitialLoaded = false;
+  }
+
+  hasActiveSessions() {
+    return this.sessions.some((s) => s.displayState === 'busy' || s.displayState === 'waiting');
   }
 
   async setFilter(filter) {
@@ -131,18 +144,38 @@ class SessionModel {
     return vscode.workspace.getConfiguration('sessionDashboard').get('projectDetection', 'auto');
   }
 
-  // Re-reads registry across all providers. Returns true if anything visible changed.
-  async refresh() {
+  // Re-reads registry across all (or specific) active providers. Returns true if anything visible changed.
+  async refresh(refreshOpts = {}) {
     const enabled = this.getEnabledProviders();
     const detectionMode = this.getProjectDetectionMode();
     if (this.providerFilter !== 'all' && enabled[this.providerFilter] === false) {
       this.providerFilter = 'all';
       await this.context.globalState.update('sessionDashboard.providerFilter', 'all');
     }
-    const [live, quota] = await Promise.all([
-      readSessions(enabled, { detectionMode }),
+    const requested = Array.isArray(refreshOpts.providers) && refreshOpts.providers.length > 0 && this.isInitialLoaded
+      ? refreshOpts.providers.filter((p) => enabled[p] !== false)
+      : null;
+    const providersToRead = requested
+      ? [...new Set(requested)]
+      : PROVIDER_KEYS.filter((p) => enabled[p] !== false);
+    const readOpts = { detectionMode, forceColdScan: refreshOpts.forceColdScan === true };
+
+    const [providerResults, quota] = await Promise.all([
+      Promise.all(providersToRead.map(async (p) => [p, await readProviderSessions(p, readOpts)])),
       getQuotaSummary(false, enabled).catch(() => null)
     ]);
+    for (const p of PROVIDER_KEYS) {
+      if (enabled[p] === false) this.sessionsByProvider.delete(p);
+    }
+    for (const [p, list] of providerResults) {
+      this.sessionsByProvider.set(p, list);
+    }
+    const live = [];
+    for (const p of PROVIDER_KEYS) {
+      if (enabled[p] !== false && this.sessionsByProvider.has(p)) {
+        live.push(...this.sessionsByProvider.get(p));
+      }
+    }
     this.quota = quota;
     await this.done.reconcile(live);
     await this.bookmarks.reconcile(live);
@@ -211,7 +244,24 @@ class SessionModel {
           this.quota.codex.credits?.balance
         ] : null
       ] : null,
-      this.sessions.map((s) => [s.sessionId, s.provider, s.project, s.isProjectOverridden, s.displayState, s.isBookmarked, s.ticket, s.rateLimit ? [s.rateLimit.resetsAt, s.rateLimit.humanText] : null, s.tokens ? [s.tokens.context, s.tokens.percent] : null, s.title, describe(s, now), s.lastPrompt, s.activity])
+      this.sessions.map((s) => [
+        s.sessionId,
+        s.provider,
+        s.project,
+        s.isProjectOverridden,
+        s.state,
+        s.rawStatus,
+        s.waitingFor,
+        s.displayState,
+        s.isBookmarked,
+        s.ticket,
+        s.statusUpdatedAt,
+        s.rateLimit ? [s.rateLimit.resetsAt, s.rateLimit.humanText, Boolean(s.rateLimit.resetsAt && now >= s.rateLimit.resetsAt)] : null,
+        s.tokens ? [s.tokens.context, s.tokens.percent] : null,
+        s.title,
+        s.lastPrompt,
+        s.activity
+      ])
     ]);
     const changed = signature !== this.signature;
     this.signature = signature;
@@ -680,9 +730,17 @@ function activate(context) {
   });
   const tasksLogManager = new TasksLogManager(context, { soundNotifier, toastNotifier });
   board.tasksLogManager = tasksLogManager;
-  tasksLogManager.onDidChange(() => {
+  tasksLogManager.onDidChange((info) => {
+    if (info && info.badgeOnly) {
+      board.sendLogsBadge(info.failedTasksCount);
+      if (board.viewMode === 'logs' && board.isVisible()) {
+        board.sendLogs();
+      }
+      return;
+    }
     board.sendLogs();
   });
+  tasksLogManager.startBackgroundCheck();
   const jenkinsWatcher = new JenkinsWatcher(context.secrets, {
     soundNotifier,
     onData: (data) => board.postJenkinsData(data)
@@ -738,6 +796,39 @@ function activate(context) {
   let running = false;
   let pending = false;
   let pendingForce = false;
+  let pendingForceCold = false;
+  let pendingAllProviders = false;
+  let pendingProviders = new Set();
+  let pollTimer = null;
+  let disposed = false;
+
+  function currentPollIntervalMs() {
+    const panelVisible = (typeof board.isVisible === 'function' && board.isVisible())
+      || (typeof officePanel.isVisible === 'function' && officePanel.isVisible());
+    const windowFocused = vscode.window.state ? vscode.window.state.focused !== false : true;
+    return computePollIntervalMs({
+      hasActiveSessions: model.hasActiveSessions(),
+      panelVisible,
+      windowFocused
+    });
+  }
+
+  function scheduleNextPoll(delayOverride) {
+    if (disposed) return;
+    clearTimeout(pollTimer);
+    const delay = typeof delayOverride === 'number' ? delayOverride : currentPollIntervalMs();
+    pollTimer = setTimeout(() => {
+      pollTimer = null;
+      update(false);
+    }, delay);
+  }
+
+  board.onVisibilityChange = (visible) => {
+    if (visible) scheduleNextPoll();
+  };
+  officePanel.onVisibilityChange = (visible) => {
+    if (visible) scheduleNextPoll();
+  };
 
   function syncViews(completedSessionIds = []) {
     tree.refresh();
@@ -770,15 +861,24 @@ function activate(context) {
       : undefined;
   }
 
-  async function update(force = false) {
+  async function update(force = false, opts = {}) {
+    const providers = Array.isArray(opts.providers) && opts.providers.length > 0 ? opts.providers : null;
+    const forceColdScan = opts.forceColdScan === true;
     if (running) {
       pending = true;
       pendingForce = pendingForce || force === true;
+      pendingForceCold = pendingForceCold || forceColdScan;
+      if (!providers) {
+        pendingAllProviders = true;
+        pendingProviders.clear();
+      } else if (!pendingAllProviders) {
+        for (const p of providers) pendingProviders.add(p);
+      }
       return;
     }
     running = true;
     try {
-      const changed = await model.refresh();
+      const changed = await model.refresh({ providers, forceColdScan });
       const soundEvents = soundNotifier.evaluate(model.sessions, model.quota);
       toastNotifier.evaluate(model.sessions);
       if (changed || force === true) {
@@ -790,34 +890,78 @@ function activate(context) {
       running = false;
       if (pending) {
         const nextForce = pendingForce;
+        const nextOpts = {
+          providers: pendingAllProviders ? null : [...pendingProviders],
+          forceColdScan: pendingForceCold
+        };
         pending = false;
         pendingForce = false;
-        update(nextForce);
+        pendingForceCold = false;
+        pendingAllProviders = false;
+        pendingProviders.clear();
+        update(nextForce, nextOpts);
+      } else {
+        scheduleNextPoll();
       }
     }
   }
 
   let debounce;
-  function scheduleUpdate() {
+  const debouncedProviders = new Set();
+  function scheduleProviderUpdate(provider) {
+    if (provider) debouncedProviders.add(provider);
     clearTimeout(debounce);
-    debounce = setTimeout(update, DEBOUNCE_MS);
+    debounce = setTimeout(() => {
+      const list = [...debouncedProviders];
+      debouncedProviders.clear();
+      update(false, { providers: list.length > 0 ? list : null });
+    }, DEBOUNCE_MS);
   }
 
-  for (const target of watchTargets()) {
-    try {
-      if (fs.existsSync(target)) {
-        const watcher = fs.watch(target, scheduleUpdate);
-        context.subscriptions.push({ dispose: () => watcher.close() });
-      }
-    } catch {
-      // Directory/file missing: polling alone picks it up later.
+  const activeWatchers = [];
+  function closeWatchers() {
+    while (activeWatchers.length > 0) {
+      const w = activeWatchers.pop();
+      try { w.close(); } catch {}
     }
   }
+  function rebuildWatchers() {
+    closeWatchers();
+    for (const entry of watchEntries(model.getEnabledProviders())) {
+      try {
+        if (!fs.existsSync(entry.target)) continue;
+        const watcher = entry.recursive
+          ? fs.watch(entry.target, { recursive: true }, () => scheduleProviderUpdate(entry.provider))
+          : fs.watch(entry.target, () => scheduleProviderUpdate(entry.provider));
+        activeWatchers.push(watcher);
+      } catch {
+        // Directory/file missing or recursive watch unsupported: polling picks it up.
+      }
+    }
+  }
+  rebuildWatchers();
 
-  const timer = setInterval(update, POLL_MS);
-  context.subscriptions.push({ dispose: () => clearInterval(timer) });
-  context.subscriptions.push({ dispose: () => clearTimeout(debounce) });
+  const treeTimeTimer = setInterval(() => {
+    if (view.visible && model.sessions.length > 0) {
+      tree.refresh();
+    }
+  }, TREE_TIME_REFRESH_MS);
+
+  context.subscriptions.push({
+    dispose: () => {
+      disposed = true;
+      clearTimeout(pollTimer);
+      clearTimeout(debounce);
+      clearInterval(treeTimeTimer);
+      closeWatchers();
+    }
+  });
   context.subscriptions.push(
+    vscode.window.onDidChangeWindowState((state) => {
+      if (state && state.focused) {
+        scheduleNextPoll();
+      }
+    }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('sessionDashboard')) {
         statusBar.update();
@@ -852,17 +996,21 @@ function activate(context) {
         }
         board.update();
       }
+      if (e.affectsConfiguration('sessionDashboard.logs')) {
+        tasksLogManager.restartBackgroundCheck();
+      }
       if (e.affectsConfiguration('sessionDashboard.projectDetection') || e.affectsConfiguration('sessionDashboard.projectNamePrefixes')) {
-        update(true);
+        update(true, { forceColdScan: true });
       }
       if (e.affectsConfiguration('sessionDashboard.providers')) {
-        update(true);
+        rebuildWatchers();
+        update(true, { forceColdScan: true });
       }
     }),
     vscode.authentication.onDidChangeSessions(async (e) => {
       if (e.provider.id !== resolveGitHubAuth().providerId) return;
       await getQuotaSummary(true, model.getEnabledProviders()).catch(() => null);
-      await update(true);
+      await update(true, { forceColdScan: true });
     })
   );
 
@@ -1510,7 +1658,7 @@ function activate(context) {
         }
       }
     }),
-    vscode.commands.registerCommand('sessionDashboard.refresh', () => update(true)),
+    vscode.commands.registerCommand('sessionDashboard.refresh', () => update(true, { forceColdScan: true })),
     vscode.commands.registerCommand('sessionDashboard.syncViews', () => syncViews()),
     vscode.commands.registerCommand('sessionDashboard.toggleSound', async () => {
       await soundNotifier.toggleSound();
@@ -1881,7 +2029,7 @@ function activate(context) {
     })
   );
 
-  update(true);
+  update(true, { forceColdScan: true });
 
   // Close any duplicate tabs restored from earlier restarts
   board.closeDuplicateTabs();
@@ -1900,4 +2048,4 @@ function activate(context) {
 
 function deactivate() {}
 
-module.exports = { activate, deactivate };
+module.exports = { activate, deactivate, computePollIntervalMs, POLL_ACTIVE_MS, POLL_IDLE_MS, POLL_UNFOCUSED_IDLE_MS };

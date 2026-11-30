@@ -2,6 +2,11 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.112.0] – 30.11.2026
+
+- **Spürbar geringere Hintergrundlast:** Ältere Sessions (> 24 Stunden) werden nur noch alle 30 Sekunden neu geprüft, der Aktualisierungstakt verlangsamt sich im Ruhezustand automatisch (15 s bzw. 30 s ohne Fensterfokus), Dateiänderungen laden nur noch den betroffenen Anbieter nach, verdeckte Tabs werden erst beim Öffnen aktualisiert, Limit-Abfragen warten offline 60 Sekunden und laufende Deploy-Pipelines fragen seltener und schlanker ab.
+- **Logs: Fehler-Badge wieder automatisch aktuell:** Fehlgeschlagene nächtliche Windows-Aufgaben erscheinen kurz nach dem Start und danach alle 5 Minuten wieder automatisch als Warn-Badge am Logs-Tab, ohne den Tab zuvor öffnen zu müssen.
+
 ## [0.111.1] – 25.11.2026
 
 - **Schnellerer Start bei GitHub Copilot:** Nach einem Neustart von VS Code sind die Copilot-Chats deutlich schneller geladen, weil nur noch geänderte Chats neu eingelesen werden.

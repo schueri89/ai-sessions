@@ -337,12 +337,113 @@ function testAuditManagerSyncReconcile() {
   console.log(`✓ AuditManager non-blocking reconcile & parser verified (ctor ${ctorMs.toFixed(1)} ms, reconcile ${recMs.toFixed(1)} ms)`);
 }
 
+async function testColdSession30sSkip() {
+  const { shouldSkipColdStat, COLD_SESSION_AGE_MS, COLD_RESCAN_INTERVAL_MS } = require('../lib/format');
+  const now = Date.now();
+  assert.strictEqual(COLD_SESSION_AGE_MS, 24 * 60 * 60 * 1000);
+  assert.strictEqual(COLD_RESCAN_INTERVAL_MS, 30 * 1000);
+
+  // Young file (< 24h) is never skipped
+  assert.strictEqual(shouldSkipColdStat({ mtimeMs: now - 1000, checkedAt: now - 1000 }, now), false);
+  // Cold file (> 24h) checked within 30s IS skipped
+  assert.strictEqual(shouldSkipColdStat({ mtimeMs: now - COLD_SESSION_AGE_MS - 5000, checkedAt: now - 5000 }, now), true);
+  // Cold file (> 24h) checked >= 30s ago is NOT skipped
+  assert.strictEqual(shouldSkipColdStat({ mtimeMs: now - COLD_SESSION_AGE_MS - 5000, checkedAt: now - 30000 }, now), false);
+  // forceColdScan overrides skip
+  assert.strictEqual(shouldSkipColdStat({ mtimeMs: now - COLD_SESSION_AGE_MS - 5000, checkedAt: now - 1000 }, now, { forceColdScan: true }), false);
+
+  // Real file test with Claude scanHistory
+  const tmpDir = makeTempDir('ais-cold-skip-');
+  const prevEnv = process.env.CLAUDE_CONFIG_DIR;
+  process.env.CLAUDE_CONFIG_DIR = tmpDir;
+  try {
+    const { scanHistory } = require('../lib/history');
+    const sid = '22222222-3333-4444-5555-666666666666';
+    const projDir = path.join(tmpDir, 'projects', 'cold-proj');
+    fs.mkdirSync(projDir, { recursive: true });
+    const file = path.join(projDir, `${sid}.jsonl`);
+    const oldMs = now - COLD_SESSION_AGE_MS - 60000;
+    fs.writeFileSync(file, JSON.stringify({
+      type: 'user',
+      timestamp: new Date(oldMs).toISOString(),
+      cwd: 'C:\\work\\cold',
+      message: { content: 'Alter Prompt' }
+    }) + '\n', 'utf8');
+    fs.utimesSync(file, new Date(oldMs), new Date(oldMs));
+
+    const r1 = await scanHistory({ detectionMode: 'auto', now });
+    assert.strictEqual(r1.entries.length, 1);
+
+    let statCalls = 0;
+    const origStat = fsp.stat;
+    fsp.stat = async (target, ...args) => {
+      if (String(target) === file) statCalls++;
+      return origStat.call(fsp, target, ...args);
+    };
+    try {
+      await scanHistory({ detectionMode: 'auto', now: now + 5000 });
+      assert.strictEqual(statCalls, 0, 'Cold Claude transcript (>24h) must skip stat within 30s');
+      await scanHistory({ detectionMode: 'auto', now: now + 31000 });
+      assert.strictEqual(statCalls, 1, 'Cold Claude transcript (>24h) must re-stat after 30s');
+      await scanHistory({ detectionMode: 'auto', now: now + 32000, forceColdScan: true });
+      assert.strictEqual(statCalls, 2, 'forceColdScan must bypass 30s cold skip');
+    } finally {
+      fsp.stat = origStat;
+    }
+    console.log('✓ 24h/30s cold-session stat skipping verified');
+  } finally {
+    if (prevEnv === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+    else process.env.CLAUDE_CONFIG_DIR = prevEnv;
+    rmDirSafe(tmpDir);
+  }
+}
+
+async function testStageBIntervalsAndGuards() {
+  const { watchEntries } = require('../lib/registry');
+  const onlyClaude = watchEntries({ claude: true, antigravity: false, copilot: false, codex: false, cline: false });
+  assert(onlyClaude.length > 0 && onlyClaude.every((e) => e.provider === 'claude'), 'watchEntries must only include enabled providers');
+
+  const { CACHE_TTL_MS, OFFLINE_TTL_MS } = require('../lib/quota');
+  assert.strictEqual(CACHE_TTL_MS, 45000);
+  assert.strictEqual(OFFLINE_TTL_MS, 60000);
+
+  const jenkinsSrc = fs.readFileSync(path.join(__dirname, '..', 'lib', 'jenkins.js'), 'utf8');
+  assert(jenkinsSrc.includes('const DOWNSTREAM_BUILD_LIMIT = 30;'), 'DOWNSTREAM_BUILD_LIMIT must be 30');
+
+  const boardSrc = fs.readFileSync(path.join(__dirname, '..', 'lib', 'boardPanel.js'), 'utf8');
+  assert(boardSrc.includes('const JENKINS_RUN_POLL_MS = 10000;'), 'JENKINS_RUN_POLL_MS must be 10000');
+  assert(boardSrc.includes('function formatSessionDetail('), 'BoardPanel must compute relative time locally');
+  assert(boardSrc.includes("ev.data.type === 'logsBadge'"), 'BoardPanel must handle lightweight logsBadge updates');
+
+  const { TasksLogManager, BACKGROUND_INITIAL_DELAY_MS, BACKGROUND_INTERVAL_MS } = require('../lib/tasksLogManager');
+  assert.strictEqual(BACKGROUND_INITIAL_DELAY_MS, 5000);
+  assert.strictEqual(BACKGROUND_INTERVAL_MS, 5 * 60 * 1000);
+  const logMgr = new TasksLogManager({});
+  logMgr.getKnownTasks = () => [{ taskName: 'TestTask', displayName: 'Test' }];
+  logMgr.getTaskInfoAsync = async () => ({ isRegistered: true, taskName: 'TestTask', isFailed: true, status: 'failed' });
+  const events = [];
+  logMgr.onDidChange((info) => events.push(info));
+  const count1 = await logMgr.refreshFailedCountAsync();
+  assert.strictEqual(count1, 1);
+  assert.strictEqual(logMgr.getFailedCount(), 1);
+  assert.strictEqual(events.length, 1);
+  assert.deepStrictEqual(events[0], { badgeOnly: true, failedTasksCount: 1 });
+  // Second identical run must not fire duplicate badge event
+  await logMgr.refreshFailedCountAsync();
+  assert.strictEqual(events.length, 1);
+  logMgr.dispose();
+
+  console.log('✓ Stage B intervals, targeted watchers, quota backoff, Jenkins limits & async Logs badge verified');
+}
+
 (async () => {
   await testClaudeHistoryCache();
   await testAntigravityCaches();
   await testCodexCaches();
   await testClineCache();
   testAuditManagerSyncReconcile();
+  await testColdSession30sSkip();
+  await testStageBIntervalsAndGuards();
   console.log('All performance cache tests passed successfully!');
   process.exit(0);
 })().catch((err) => {
