@@ -39,6 +39,7 @@ testScriptSyntax('BoardPanel', boardHtml);
 const assert = require('assert');
 assert(!/let auditsSelectedModel\s*=\s*['"]gemma4:e4b['"]/.test(boardHtml), 'auditsSelectedModel must not hardcode gemma4:e4b on init');
 assert(/<option value="qwen3-coder:30b" selected>/.test(boardHtml), 'audits-model-select initial option must default to qwen3-coder:30b');
+assert(/id="btn-auto-refresh-toggle"/.test(boardHtml), 'btn-auto-refresh-toggle button must be present in toolbar-actions');
 console.log('✓ [BoardPanel] Audits-Modellauswahl startet ohne gemma4:e4b-Vorbelegung');
 
 // 2. TranscriptViewerPanel

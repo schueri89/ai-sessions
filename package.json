@@ -2,7 +2,7 @@
   "name": "ai-sessions",
   "displayName": "AI Sessions",
   "description": "Zeigt alle laufenden Claude-Code-, Antigravity-, GitHub-Copilot-, OpenAI-Codex- und Cline-Sessions mit Zustand: wartet, arbeitet, fertig, erledigt.",
-  "version": "0.112.0",
+  "version": "0.113.0",
   "publisher": "schueri",
   "private": true,
   "license": "UNLICENSED",
@@ -210,6 +210,12 @@
         "title": "Sounds ein-/ausschalten",
         "category": "Session Dashboard",
         "icon": "$(unmute)"
+      },
+      {
+        "command": "sessionDashboard.toggleAutoRefresh",
+        "title": "Auto-Refresh ein-/ausschalten",
+        "category": "Session Dashboard",
+        "icon": "$(sync)"
       },
       {
         "command": "sessionDashboard.toggleNotifications",
@@ -1293,6 +1299,11 @@
             "type": "boolean",
             "default": true,
             "description": "Dashboard-Tab beim Öffnen automatisch anpinnen."
+          },
+          "sessionDashboard.autoRefresh": {
+            "type": "boolean",
+            "default": true,
+            "description": "Regelmäßiges Aktualisieren in allen Tabs sowie Hintergrund-Abfragen (Sessions, Deploys, Releases, Logs) aktivieren."
           },
           "sessionDashboard.rootDirectory": {
             "type": "string",

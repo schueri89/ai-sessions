@@ -813,8 +813,16 @@ function activate(context) {
     });
   }
 
+  function isAutoRefreshEnabled() {
+    return vscode.workspace.getConfiguration('sessionDashboard').get('autoRefresh', true) !== false;
+  }
+
   function scheduleNextPoll(delayOverride) {
-    if (disposed) return;
+    if (disposed || !isAutoRefreshEnabled()) {
+      clearTimeout(pollTimer);
+      pollTimer = null;
+      return;
+    }
     clearTimeout(pollTimer);
     const delay = typeof delayOverride === 'number' ? delayOverride : currentPollIntervalMs();
     pollTimer = setTimeout(() => {
@@ -909,6 +917,7 @@ function activate(context) {
   let debounce;
   const debouncedProviders = new Set();
   function scheduleProviderUpdate(provider) {
+    if (!isAutoRefreshEnabled()) return;
     if (provider) debouncedProviders.add(provider);
     clearTimeout(debounce);
     debounce = setTimeout(() => {
@@ -927,6 +936,7 @@ function activate(context) {
   }
   function rebuildWatchers() {
     closeWatchers();
+    if (!isAutoRefreshEnabled()) return;
     for (const entry of watchEntries(model.getEnabledProviders())) {
       try {
         if (!fs.existsSync(entry.target)) continue;
@@ -942,7 +952,7 @@ function activate(context) {
   rebuildWatchers();
 
   const treeTimeTimer = setInterval(() => {
-    if (view.visible && model.sessions.length > 0) {
+    if (isAutoRefreshEnabled() && view.visible && model.sessions.length > 0) {
       tree.refresh();
     }
   }, TREE_TIME_REFRESH_MS);
@@ -968,6 +978,26 @@ function activate(context) {
       }
       if (e.affectsConfiguration('sessionDashboard.sound')) {
         board.update();
+      }
+      if (e.affectsConfiguration('sessionDashboard.autoRefresh')) {
+        const autoRefresh = isAutoRefreshEnabled();
+        rebuildWatchers();
+        jenkinsWatcher.restart();
+        releasesWatcher.restart();
+        if (autoRefresh) {
+          tasksLogManager.restartBackgroundCheck();
+          update(true);
+        } else {
+          clearTimeout(pollTimer);
+          pollTimer = null;
+          clearTimeout(debounce);
+          debounce = null;
+          tasksLogManager.stopBackgroundCheck();
+          board.update();
+        }
+        if (typeof board.onAutoRefreshChanged === 'function') {
+          board.onAutoRefreshChanged(autoRefresh);
+        }
       }
       if (e.affectsConfiguration('sessionDashboard.showLastPrompt')) {
         board.update();
@@ -1663,6 +1693,15 @@ function activate(context) {
     vscode.commands.registerCommand('sessionDashboard.toggleSound', async () => {
       await soundNotifier.toggleSound();
       board.update();
+    }),
+    vscode.commands.registerCommand('sessionDashboard.toggleAutoRefresh', async () => {
+      const next = !isAutoRefreshEnabled();
+      await vscode.workspace.getConfiguration('sessionDashboard').update('autoRefresh', next, vscode.ConfigurationTarget.Global);
+      vscode.window.showInformationMessage(
+        next
+          ? 'AI Session Dashboard: Auto-Refresh aktiviert 🔄'
+          : 'AI Session Dashboard: Auto-Refresh pausiert ⏸️'
+      );
     }),
     vscode.commands.registerCommand('sessionDashboard.toggleNotifications', async () => {
       await toastNotifier.toggleNotifications();

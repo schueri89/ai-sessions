@@ -2,6 +2,10 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.113.0] – 30.11.2026
+
+- **Zentraler Auto-Refresh-Schalter:** Oben rechts neben den Aktions-Buttons schaltet ein neuer Button (`🔄` / `⏸️`) das regelmäßige Aktualisieren in allen Tabs sowie die Hintergrund-Abfragen (Sessions, Deploys, Releases, Logs) zentral ein oder aus; manuelle Aktualisierungen bleiben jederzeit möglich.
+
 ## [0.112.0] – 30.11.2026
 
 - **Spürbar geringere Hintergrundlast:** Ältere Sessions (> 24 Stunden) werden nur noch alle 30 Sekunden neu geprüft, der Aktualisierungstakt verlangsamt sich im Ruhezustand automatisch (15 s bzw. 30 s ohne Fensterfokus), Dateiänderungen laden nur noch den betroffenen Anbieter nach, verdeckte Tabs werden erst beim Öffnen aktualisiert, Limit-Abfragen warten offline 60 Sekunden und laufende Deploy-Pipelines fragen seltener und schlanker ab.
