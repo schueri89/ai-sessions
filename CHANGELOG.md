@@ -2,6 +2,10 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.114.0] – 01.12.2026
+
+- **Flüssigere Aktualisierung bei vielen oder großen Chats:** Das Einlesen der Session-Dateien von Claude, Antigravity, Copilot, Codex und Cline blockiert den Editor-Hintergrundprozess beim Start und bei Änderungen nicht mehr.
+
 ## [0.113.1] – 01.12.2026
 
 - **GitHub Copilot: Rückfragen richtig erkannt:** Stellt eine Copilot-Session eine Rückfrage, erscheint sie jetzt unter „Wartet auf dich“ statt weiter unter „Arbeitet“.

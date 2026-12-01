@@ -116,13 +116,13 @@ async function testAntigravityCaches() {
     const q1 = await fetchAntigravityQuota();
     assert.strictEqual(q1.tokens7d, 175);
 
-    let openSyncCount = 0;
+    let openCount = 0;
     let readFileSyncCount = 0;
-    const origOpenSync = fs.openSync;
+    const origOpen = fsp.open;
     const origReadFileSync = fs.readFileSync;
-    fs.openSync = (target, ...args) => {
-      if (String(target) === transFile) openSyncCount++;
-      return origOpenSync.call(fs, target, ...args);
+    fsp.open = async (target, ...args) => {
+      if (String(target) === transFile) openCount++;
+      return origOpen.call(fsp, target, ...args);
     };
     fs.readFileSync = (target, ...args) => {
       if (String(target) === transFile) readFileSyncCount++;
@@ -132,10 +132,10 @@ async function testAntigravityCaches() {
       await ag.readSessions();
       await fetchAntigravityQuota();
     } finally {
-      fs.openSync = origOpenSync;
+      fsp.open = origOpen;
       fs.readFileSync = origReadFileSync;
     }
-    assert.strictEqual(openSyncCount, 0, 'Unchanged Antigravity transcript tail must hit cache');
+    assert.strictEqual(openCount, 0, 'Unchanged Antigravity transcript tail must hit cache');
     assert.strictEqual(readFileSyncCount, 0, 'Unchanged Antigravity quota transcript must hit cache');
 
     const laterIso = new Date(Date.now() + 2000).toISOString();
@@ -200,23 +200,23 @@ async function testCodexCaches() {
 
     let treeWalks = 0;
     let tailOpens = 0;
-    const origReaddirSync = fs.readdirSync;
-    const origOpenSync = fs.openSync;
+    const origReaddir = fsp.readdir;
+    const origOpen = fsp.open;
     const sessionsRoot = path.join(tmpDir, 'sessions');
-    fs.readdirSync = (target, ...args) => {
+    fsp.readdir = async (target, ...args) => {
       if (String(target) === sessionsRoot) treeWalks++;
-      return origReaddirSync.call(fs, target, ...args);
+      return origReaddir.call(fsp, target, ...args);
     };
-    fs.openSync = (target, ...args) => {
+    fsp.open = async (target, ...args) => {
       if (String(target) === rolloutFile) tailOpens++;
-      return origOpenSync.call(fs, target, ...args);
+      return origOpen.call(fsp, target, ...args);
     };
     try {
       const r2 = await codex.readSessions();
       assert.strictEqual(r2[0].rolloutPath, rolloutFile);
     } finally {
-      fs.readdirSync = origReaddirSync;
-      fs.openSync = origOpenSync;
+      fsp.readdir = origReaddir;
+      fsp.open = origOpen;
     }
     assert.strictEqual(treeWalks, 0, 'Cached rollout path must skip sessions tree walk');
     assert.strictEqual(tailOpens, 0, 'Unchanged Codex rollout file must hit tail cache');
@@ -284,15 +284,15 @@ async function testClineCache() {
     assert.strictEqual(c1[0].lastPrompt, 'Cline Prompt 1');
 
     let reads = 0;
-    const origReadFileSync = fs.readFileSync;
-    fs.readFileSync = (target, ...args) => {
+    const origReadFile = fsp.readFile;
+    fsp.readFile = async (target, ...args) => {
       if (String(target) === msgFile) reads++;
-      return origReadFileSync.call(fs, target, ...args);
+      return origReadFile.call(fsp, target, ...args);
     };
     try {
       await cline.readSessions();
     } finally {
-      fs.readFileSync = origReadFileSync;
+      fsp.readFile = origReadFile;
     }
     assert.strictEqual(reads, 0, 'Unchanged Cline messages.json must hit cache');
 
@@ -436,6 +436,78 @@ async function testStageBIntervalsAndGuards() {
   console.log('✓ Stage B intervals, targeted watchers, quota backoff, Jenkins limits & async Logs badge verified');
 }
 
+async function testAsyncProviderFileIo() {
+  const { mapWithConcurrency } = require('../lib/format');
+  let active = 0;
+  let maxActive = 0;
+  const out = await mapWithConcurrency([1, 2, 3, 4, 5, 6], 2, async (v) => {
+    active++;
+    if (active > maxActive) maxActive = active;
+    await new Promise((r) => setTimeout(r, 5));
+    active--;
+    return v * 10;
+  });
+  assert.deepStrictEqual(out, [10, 20, 30, 40, 50, 60]);
+  assert(maxActive <= 2, `mapWithConcurrency must respect limit (saw ${maxActive})`);
+
+  // Verify Claude live sessions + transcripts use fs/promises rather than sync file reads
+  const tmpDir = makeTempDir('ais-claude-async-');
+  const prevEnv = process.env.CLAUDE_CONFIG_DIR;
+  process.env.CLAUDE_CONFIG_DIR = tmpDir;
+  try {
+    const sessDir = path.join(tmpDir, 'sessions');
+    const projDir = path.join(tmpDir, 'projects', 'demo');
+    fs.mkdirSync(sessDir, { recursive: true });
+    fs.mkdirSync(projDir, { recursive: true });
+    const sid = '33333333-4444-5555-6666-777777777777';
+    fs.writeFileSync(path.join(sessDir, `${process.pid}.json`), JSON.stringify({
+      sessionId: sid,
+      pid: process.pid,
+      cwd: 'C:\\work\\demo',
+      status: 'busy',
+      startedAt: Date.now()
+    }), 'utf8');
+    fs.writeFileSync(path.join(projDir, `${sid}.jsonl`), JSON.stringify({
+      type: 'last-prompt',
+      timestamp: new Date().toISOString(),
+      lastPrompt: 'Async Claude Prompt'
+    }) + '\n', 'utf8');
+
+    const claude = require('../lib/providers/claude');
+    let syncIo = 0;
+    const origReadFileSync = fs.readFileSync;
+    const origOpenSync = fs.openSync;
+    const origReaddirSync = fs.readdirSync;
+    fs.readFileSync = (target, ...args) => {
+      if (String(target).startsWith(tmpDir)) syncIo++;
+      return origReadFileSync.call(fs, target, ...args);
+    };
+    fs.openSync = (target, ...args) => {
+      if (String(target).startsWith(tmpDir)) syncIo++;
+      return origOpenSync.call(fs, target, ...args);
+    };
+    fs.readdirSync = (target, ...args) => {
+      if (String(target).startsWith(tmpDir)) syncIo++;
+      return origReaddirSync.call(fs, target, ...args);
+    };
+    try {
+      const live = await claude.readLiveSessions({ detectionMode: 'auto' });
+      assert.strictEqual(live.length, 1);
+      assert.strictEqual(live[0].lastPrompt, 'Async Claude Prompt');
+    } finally {
+      fs.readFileSync = origReadFileSync;
+      fs.openSync = origOpenSync;
+      fs.readdirSync = origReaddirSync;
+    }
+    assert.strictEqual(syncIo, 0, 'Claude live session & transcript scan must not use sync fs calls');
+  } finally {
+    if (prevEnv === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+    else process.env.CLAUDE_CONFIG_DIR = prevEnv;
+    rmDirSafe(tmpDir);
+  }
+  console.log('✓ Async provider fs/promises & bounded concurrency verified');
+}
+
 (async () => {
   await testClaudeHistoryCache();
   await testAntigravityCaches();
@@ -444,6 +516,7 @@ async function testStageBIntervalsAndGuards() {
   testAuditManagerSyncReconcile();
   await testColdSession30sSkip();
   await testStageBIntervalsAndGuards();
+  await testAsyncProviderFileIo();
   console.log('All performance cache tests passed successfully!');
   process.exit(0);
 })().catch((err) => {
