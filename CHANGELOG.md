@@ -2,6 +2,10 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.113.1] – 01.12.2026
+
+- **GitHub Copilot: Rückfragen richtig erkannt:** Stellt eine Copilot-Session eine Rückfrage, erscheint sie jetzt unter „Wartet auf dich“ statt weiter unter „Arbeitet“.
+
 ## [0.113.0] – 30.11.2026
 
 - **Zentraler Auto-Refresh-Schalter:** Oben rechts neben den Aktions-Buttons schaltet ein neuer Button (`🔄` / `⏸️`) das regelmäßige Aktualisieren in allen Tabs sowie die Hintergrund-Abfragen (Sessions, Deploys, Releases, Logs) zentral ein oder aus; manuelle Aktualisierungen bleiben jederzeit möglich.

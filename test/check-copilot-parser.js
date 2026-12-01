@@ -74,6 +74,12 @@ feed('permission.requested', { requestId: 'p1', permissionRequest: { kind: 'shel
 assert.strictEqual(cli.pending.size, 1, 'open permission request must be pending');
 feed('permission.completed', { requestId: 'p1' });
 assert.strictEqual(cli.pending.size, 0);
+feed('tool.execution_start', { toolCallId: 't1', toolName: 'ask_user', arguments: { message: '?' } });
+assert.deepStrictEqual(Array.from(cli.pending.values()), ['user_input.requested'], 'open ask_user question must be pending');
+feed('tool.execution_complete', { toolCallId: 't1', success: true });
+assert.strictEqual(cli.pending.size, 0, 'answered ask_user question must no longer be pending');
+feed('tool.execution_start', { toolCallId: 't2', toolName: 'powershell' });
+assert.strictEqual(cli.pending.size, 0, 'regular tool executions are not pending input');
 feed('assistant.turn_end');
 assert.strictEqual(cli.running, true, 'turn with tool calls must keep the session running');
 feed('assistant.turn_start');
