@@ -2,6 +2,10 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.115.0] – 07.12.2026
+
+- **Sessions: Frühere Warnfarben für Claude-Autocompact (400k Tokens):** Bei Claude-Modellen mit 1M-Kontextfenster wechselt die Kontext-Leiste nun bereits Richtung 400k Tokens auf Gelb (ab 260k), Orange (ab 320k) und Rot (ab 360k), zeigt eine Markierung am 400k-Limit samt Tooltip-Hinweis und färbt auch den Aktenstapel im Büro sowie den Sidebar-Tooltip entsprechend ein.
+
 ## [0.114.0] – 01.12.2026
 
 - **Flüssigere Aktualisierung bei vielen oder großen Chats:** Das Einlesen der Session-Dateien von Claude, Antigravity, Copilot, Codex und Cline blockiert den Editor-Hintergrundprozess beim Start und bei Änderungen nicht mehr.
