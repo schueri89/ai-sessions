@@ -142,6 +142,28 @@ ERROR: Request to IONOS failed (HTTP 401): Unauthorized
 const statusIonosErr = manager.parseReportStatus(sampleReportIonosError);
 assert.strictEqual(statusIonosErr.status, 'error', 'IONOS API error report must be error');
 assert.strictEqual(statusIonosErr.summary, 'IONOS API-Fehler', 'Summary must indicate IONOS API error');
+
+const sampleReportHetznerError = `
+# Audit-Report: test-hetzner-err
+Modus: \`review\` | Modell: \`hetzner:zai-org/GLM-5.3\`
+
+## 🔍 2. Code Review
+ERROR: Request to Hetzner failed (HTTP 401): Unauthorized
+`;
+const statusHetznerErr = manager.parseReportStatus(sampleReportHetznerError);
+assert.strictEqual(statusHetznerErr.status, 'error', 'Hetzner API error report must be error');
+assert.strictEqual(statusHetznerErr.summary, 'Hetzner API-Fehler', 'Summary must indicate Hetzner API error');
+
+const sampleReportHetznerTimeout = `
+# Audit-Report: test-hetzner-timeout
+Modus: \`review\` | Modell: \`hetzner:zai-org/GLM-5.3-Flash\`
+
+## 🔍 2. Code Review
+ERROR: Connection to Hetzner failed (https://inference.hetzner.com/v1/chat/completions): timed out
+`;
+const statusHetznerTimeout = manager.parseReportStatus(sampleReportHetznerTimeout);
+assert.strictEqual(statusHetznerTimeout.status, 'error', 'Hetzner timeout report must be error');
+assert.strictEqual(statusHetznerTimeout.summary, 'Hetzner API-Timeout (Zeitüberschreitung)', 'Summary must indicate Hetzner timeout');
 assert.strictEqual(statusTimeout.summary, 'Ollama Timeout (Zeitüberschreitung)', 'Timeout summary must indicate Ollama Timeout');
 console.log('✓ parseReportStatus accurately classifies passed, warning, error, footer-exclusion, and timeout states');
 

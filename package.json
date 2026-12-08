@@ -2,7 +2,7 @@
   "name": "ai-sessions",
   "displayName": "AI Sessions",
   "description": "Zeigt alle laufenden Claude-Code-, Antigravity-, GitHub-Copilot-, OpenAI-Codex- und Cline-Sessions mit Zustand: wartet, arbeitet, fertig, erledigt.",
-  "version": "0.115.0",
+  "version": "0.116.0",
   "publisher": "schueri",
   "private": true,
   "license": "UNLICENSED",
@@ -545,12 +545,12 @@
           "sessionDashboard.audits.defaultModel": {
             "type": "string",
             "default": "qwen3-coder:30b",
-            "description": "Standard-KI-Modell für Code-Reviews und Security-Audits (lokales Ollama, z. B. qwen3-coder:30b, gemma4:e4b, gemma4:26b, oder IONOS Cloud wie ionos:Qwen/Qwen3-Coder-Next)."
+            "description": "Standard-KI-Modell für Code-Reviews und Security-Audits (lokales Ollama, z. B. qwen3-coder:30b, gemma4:e4b, gemma4:26b, IONOS Cloud wie ionos:Qwen/Qwen3-Coder-Next oder Hetzner Cloud wie hetzner:zai-org/GLM-5.3)."
           },
           "sessionDashboard.audits.nightlyModel": {
             "type": "string",
             "default": "qwen3-coder:30b",
-            "description": "Standard-KI-Modell für den automatisierten nächtlichen Gesamtlauf via Scheduled Task (lokales Ollama wie qwen3-coder:30b oder IONOS Cloud wie ionos:Qwen/Qwen3-Coder-Next)."
+            "description": "Standard-KI-Modell für den automatisierten nächtlichen Gesamtlauf via Scheduled Task (lokales Ollama wie qwen3-coder:30b, IONOS Cloud wie ionos:Qwen/Qwen3-Coder-Next oder Hetzner Cloud wie hetzner:zai-org/GLM-5.3)."
           },
           "sessionDashboard.audits.scheduledTaskName": {
             "type": "string",
