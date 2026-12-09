@@ -23,7 +23,7 @@ const expectedCategories = [
   { title: 'Tab: Logs', order: 4, count: 3 },
   { title: 'Tab: Deploys', order: 5, count: 8 },
   { title: 'Tab: Releases', order: 6, count: 10 },
-  { title: 'Tab: Meine Vorgänge', order: 7, count: 4 },
+  { title: 'Tab: Meine Vorgänge', order: 7, count: 12 },
   { title: 'Statusleiste & Limits', order: 8, count: 4 },
   { title: 'Sounds', order: 9, count: 17 },
   { title: 'Benachrichtigungen', order: 10, count: 8 },
@@ -49,7 +49,7 @@ expectedCategories.forEach((expected, idx) => {
   });
 });
 
-assert.strictEqual(totalPropsCount, 92, `Total property count across all categories must be exactly 92, got ${totalPropsCount}`);
+assert.strictEqual(totalPropsCount, 100, `Total property count across all categories must be exactly 100, got ${totalPropsCount}`);
 
 // Specific key checks
 assert(cfg[0].properties['sessionDashboard.jiraBaseUrl'], 'jiraBaseUrl must be in Tab: Sessions');

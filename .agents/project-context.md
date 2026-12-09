@@ -14,6 +14,12 @@ weil dort alle Repos nebeneinanderliegen, und wird nie deployt.
   Datenordner (`~/.claude`, `~/.gemini/antigravity`, VS-Code-`globalStorage`/`workspaceStorage`)
   über interne, undokumentierte Wege. Bricht ein Anbieter sein Format, zuerst dort suchen; die
   Belege stehen in den Plänen unter `.agents/plans/`.
+- **Einzige Schreibzugriffe nach außen: JIRA-Aktionen von „🚀 Umsetzen“** (`lib/jiraIssueActions.js`,
+  Copilot-Tools in `lib/jiraLmTools.js`). Nur feste Aktionen (Rückfrage, Start, Abschluss), nur für in
+  diesem Fenster gestartete Vorgänge, immer mit modaler Bestätigung; Empfänger kommen aus den
+  Rollen-Feldern, nie vom Modell. Geschrieben wird mit dem JIRA-Zugang der Zugangsdatei (derzeit das
+  technische Konto „Code Review“); „ich“ ist der Benutzer aus `sessionDashboard.myIssues.user` — Plan
+  `2026-12-09_jira-ticket-umsetzung-copilot.md`.
 - **Eigener Zustand** („Erledigt", „Gemerkt") liegt in `lib/doneStore.js` / `lib/bookmarkStore.js`. Ein
   Lesefehler darf diese Markierungen nie überschreiben — Plan
   `2026-10-04_session-dashboard-fix-erledigt-verlust-und-limit-250.md`.

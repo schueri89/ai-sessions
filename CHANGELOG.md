@@ -2,6 +2,12 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.118.0] – 09.12.2026
+
+- **Meine Vorgänge: JIRA-Vorgänge mit Copilot umsetzen:** Der neue Button „🚀 Umsetzen“ übergibt einen Vorgang mit Beschreibung, allen Kommentaren und Anhängen (Bilder werden direkt angehängt) an einen neuen Copilot-Agent-Chat; Copilot stellt bei fehlenden Infos eine Rückfrage an IT-Ansprechpartner und Fachabteilung oder setzt die Aufgabe um und hinterlegt Test-Anweisung und Abschluss-Kommentar für Codereviewer/in und IT-Ansprechpartner – jede Änderung in JIRA muss vorher bestätigt werden.
+- **Nacharbeiten nach dem Codereview:** Vorgänge in „Needs Bugfix“ bekommen den Button „🔧 Nacharbeiten“, der die Review-Anmerkungen gezielt von Copilot umsetzen lässt.
+- **Optionale Status-Wechsel:** Auf Wunsch setzt Copilot den Vorgang beim Start auf „In Development“ und beim Abschluss auf „Codereview“ mit Zuweisung an die Codereviewer/in (Einstellung „statusChanges“, standardmäßig aus).
+
 ## [0.117.0] – 09.12.2026
 
 - **Neuer Copilot-Chat per Link:** Der Link `vscode://schueri.ai-sessions/new-chat?prompt=…` öffnet im aktuellen VS-Code-Fenster einen neuen Copilot-Chat im Agent-Modus und trägt den Prompt ein, ohne ihn abzuschicken. Genutzt vom Button „In VS Code analysieren“ der Browser-Extension CF DevTools; der Copilot-eigene Link schreibt dagegen immer in den gerade offenen Chat.

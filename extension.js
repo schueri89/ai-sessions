@@ -22,6 +22,7 @@ const { STATES, describe, formatTokens, friendlyModel } = require('./lib/format'
 const { setJenkinsCredentials } = require('./lib/jenkins');
 const { JenkinsWatcher } = require('./lib/jenkinsWatcher');
 const { ReleasesWatcher } = require('./lib/releasesWatcher');
+const { registerJiraLmTools } = require('./lib/jiraLmTools');
 const { registerChatUriHandler } = require('./lib/chatUriHandler');
 const { ProjectTasksManager } = require('./lib/projectTasks');
 const { AuditManager } = require('./lib/auditManager');
@@ -754,6 +755,7 @@ function activate(context) {
   });
   board.releasesWatcher = releasesWatcher;
   releasesWatcher.restart();
+  context.subscriptions.push(...registerJiraLmTools());
   context.subscriptions.push(registerChatUriHandler(logDebug));
   const updateChecker = new UpdateChecker(context, logDebug);
   board.updateChecker = updateChecker;
