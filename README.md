@@ -19,6 +19,14 @@ auf einen Blick zeigt:
 
 Steuern lässt sich über die Extension nichts — das geschieht weiter im jeweiligen Chat.
 
+## Neuer Copilot-Chat per Link
+
+`vscode://schueri.ai-sessions/new-chat?prompt=<url-encoded>` öffnet im zuletzt aktiven Fenster einen
+neuen Copilot-Chat im Agent-Modus und trägt den Prompt ein, ohne ihn abzuschicken
+(`lib/chatUriHandler.js`). Der Copilot-eigene Link `vscode://GitHub.Copilot-Chat/chat?prompt=…`
+schreibt dagegen immer in den gerade offenen Chat. Genutzt vom cf-devtools-Button
+„In VS Code analysieren“.
+
 ## Woher die Daten kommen
 
 Nur lesend, aus den lokalen Konfigurations- und Datenordnern:

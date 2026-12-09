@@ -2,6 +2,10 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.117.0] – 09.12.2026
+
+- **Neuer Copilot-Chat per Link:** Der Link `vscode://schueri.ai-sessions/new-chat?prompt=…` öffnet im aktuellen VS-Code-Fenster einen neuen Copilot-Chat im Agent-Modus und trägt den Prompt ein, ohne ihn abzuschicken. Genutzt vom Button „In VS Code analysieren“ der Browser-Extension CF DevTools; der Copilot-eigene Link schreibt dagegen immer in den gerade offenen Chat.
+
 ## [0.116.0] – 08.12.2026
 
 - **Audits: Hetzner GLM 5.3 & GLM 5.3 Flash als weitere Cloud-Option:** Im Tab „🛡️ Audits“ stehen neben lokalem Ollama und IONOS Cloud nun auch `Hetzner · GLM 5.3 (Cloud, EU)` und `Hetzner · GLM 5.3 Flash (Cloud, EU)` zur Auswahl; Verbindungs-, API- und Timeout-Fehler von Hetzner werden im Audit-Status eigenständig ausgewiesen.
