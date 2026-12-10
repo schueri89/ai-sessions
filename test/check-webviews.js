@@ -42,6 +42,8 @@ assert(/<option value="qwen3-coder:30b" selected>/.test(boardHtml), 'audits-mode
 assert(/Hetzner · GLM 5\.3 \(Cloud, EU\)/.test(boardHtml), 'updateAuditsModelOptions must format hetzner:zai-org/GLM-5.3 label');
 assert(/Hetzner · GLM 5\.3 Flash \(Cloud, EU\)/.test(boardHtml), 'updateAuditsModelOptions must format hetzner:zai-org/GLM-5.3-Flash label');
 assert(/id="btn-auto-refresh-toggle"/.test(boardHtml), 'btn-auto-refresh-toggle button must be present in toolbar-actions');
+assert(/id="btn-tabs-popover"/.test(boardHtml), 'btn-tabs-popover button must be present in view-mode-bar');
+assert(/id="settings-view"/.test(boardHtml), 'settings-view container must be present in BoardPanel HTML');
 console.log('✓ [BoardPanel] Audits-Modellauswahl startet ohne gemma4:e4b-Vorbelegung');
 
 // 2. TranscriptViewerPanel

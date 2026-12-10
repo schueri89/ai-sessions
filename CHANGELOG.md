@@ -2,6 +2,11 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.125.0] – 10.12.2026
+
+- **Eigene Settings-Oberfläche im Dashboard:** Alle Einstellungen lassen sich jetzt direkt im Dashboard über ⚙️ in 8 übersichtlichen Themenbereichen samt Suche, „Nur Geänderte“-Filter, Datei-/Ordner-Auswahl, Sound-Probehören in einer Ereignis-Matrix, Tabellen-/Chip-Editoren für JIRA-Felder und Logs-Tasks sowie Verbindungstests für Jenkins und JIRA pflegen.
+- **Direkte Tab-Steuerung:** Über das neue 🎛️-Menü neben den Tabs (und im Bereich „Tabs & Oberfläche“) lassen sich die optionalen Dashboard-Tabs mit einem Klick ein- und ausschalten; ein Hinweis zeigt direkt an, falls für einen Tab noch Zugangsdaten fehlen, und Änderungen wirken sofort ohne Neustart.
+
 ## [0.124.0] – 10.12.2026
 
 - **Vorgänge: AI-Credits in der KI-Analyse:** Der Abschluss-Kommentar nennt zusätzlich die von Copilot für den Vorgang verbrauchten AI-Credits.

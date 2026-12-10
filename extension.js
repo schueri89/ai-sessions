@@ -978,6 +978,7 @@ function activate(context) {
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('sessionDashboard')) {
         statusBar.update();
+        board.sendSettingsState();
       }
       if (e.affectsConfiguration('sessionDashboard.sound')) {
         board.update();
@@ -1002,10 +1003,14 @@ function activate(context) {
           board.onAutoRefreshChanged(autoRefresh);
         }
       }
-      if (e.affectsConfiguration('sessionDashboard.showLastPrompt')) {
-        board.update();
-      }
-      if (e.affectsConfiguration('sessionDashboard.jiraBaseUrl')) {
+      if (e.affectsConfiguration('sessionDashboard.showLastPrompt')
+        || e.affectsConfiguration('sessionDashboard.jiraBaseUrl')
+        || e.affectsConfiguration('sessionDashboard.tasks')
+        || e.affectsConfiguration('sessionDashboard.board')
+        || e.affectsConfiguration('sessionDashboard.history')
+        || e.affectsConfiguration('sessionDashboard.defaultTab')
+        || e.affectsConfiguration('sessionDashboard.quotaWarningThreshold')
+        || e.affectsConfiguration('sessionDashboard.quotaErrorThreshold')) {
         board.update();
       }
       if (e.affectsConfiguration('sessionDashboard.office')) {
@@ -1031,6 +1036,7 @@ function activate(context) {
       }
       if (e.affectsConfiguration('sessionDashboard.logs')) {
         tasksLogManager.restartBackgroundCheck();
+        board.update();
       }
       if (e.affectsConfiguration('sessionDashboard.projectDetection') || e.affectsConfiguration('sessionDashboard.projectNamePrefixes')) {
         update(true, { forceColdScan: true });
@@ -1863,19 +1869,7 @@ function activate(context) {
       }
     }),
     vscode.commands.registerCommand('sessionDashboard.openSettings', (target) => {
-      let query = '@ext:schueri.ai-sessions';
-      if (typeof target === 'string' && target.trim()) {
-        const t = target.trim();
-        if (t === 'tasks') query = 'sessionDashboard.tasks';
-        else if (t === 'audits') query = 'sessionDashboard.audits';
-        else if (t === 'logs') query = 'sessionDashboard.logs';
-        else if (t === 'jenkins' || t === 'deploys') query = 'sessionDashboard.jenkins';
-        else if (t === 'releases') query = 'sessionDashboard.releases';
-        else if (t === 'sessions' || t === 'board' || t === 'office' || t === 'history' || t === 'analyse') query = '@ext:schueri.ai-sessions';
-        else if (t.startsWith('@') || t.startsWith('sessionDashboard')) query = t;
-        else query = `sessionDashboard.${t}`;
-      }
-      vscode.commands.executeCommand('workbench.action.openSettings', query);
+      board.openSettings(target);
     }),
     vscode.commands.registerCommand('sessionDashboard.checkForUpdates', () => updateChecker.check(true)),
     vscode.commands.registerCommand('sessionDashboard.openOffice', () => officePanel.show()),
@@ -1896,7 +1890,7 @@ function activate(context) {
           await vscode.workspace.getConfiguration('sessionDashboard.jenkins').update('enabled', true, vscode.ConfigurationTarget.Global);
           board.show(undefined, 'jenkins');
         } else if (choice === 'Einstellungen öffnen') {
-          vscode.commands.executeCommand('workbench.action.openSettings', 'sessionDashboard.jenkins');
+          board.openSettings('jenkins');
         }
         return;
       }
@@ -1914,7 +1908,7 @@ function activate(context) {
           await vscode.workspace.getConfiguration('sessionDashboard.tasks').update('enabled', true, vscode.ConfigurationTarget.Global);
           board.show(undefined, 'tasks');
         } else if (choice === 'Einstellungen öffnen') {
-          vscode.commands.executeCommand('workbench.action.openSettings', 'sessionDashboard.tasks');
+          board.openSettings('tasks');
         }
         return;
       }
@@ -2063,7 +2057,7 @@ function activate(context) {
           await vscode.workspace.getConfiguration('sessionDashboard.logs').update('enabled', true, vscode.ConfigurationTarget.Global);
           board.show(undefined, 'logs');
         } else if (choice === 'Einstellungen öffnen') {
-          vscode.commands.executeCommand('workbench.action.openSettings', 'sessionDashboard.logs');
+          board.openSettings('logs');
         }
         return;
       }
