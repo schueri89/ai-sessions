@@ -2,6 +2,10 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.119.1] – 10.12.2026
+
+- **Analyse zeigt wieder Copilot-Statistiken:** Copilot-Chats, die über die Copilot CLI bzw. den VS-Code-Agent-Host laufen (`~/.copilot/session-state`), fließen jetzt in Tokens, Kosten, Modelle, Projekte, Tools und Freigaben ein. Bisher wurden nur die alten VS-Code-Chatdateien ausgewertet, weshalb die Analyse seit dem Umstieg leer blieb. Die Event-Logs werden inkrementell gelesen.
+
 ## [0.119.0] – 10.12.2026
 
 - **Tab „Vorgänge“:** „Meine Vorgänge“ heißt jetzt „📋 Vorgänge“.

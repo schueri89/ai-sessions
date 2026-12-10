@@ -200,6 +200,60 @@ console.log('✓ Copilot CLI events parser tests passed successfully.');
     }
     fs.rmSync(cacheRoot, { recursive: true, force: true });
   }
+
+  // Test 8: Analytics include Copilot CLI / agent-host sessions from ~/.copilot/session-state
+  console.log('Testing Copilot CLI analytics...');
+  const cliRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'aisx-clianalytics-'));
+  const sessDir = path.join(cliRoot, '.copilot', 'session-state', 'cli-1');
+  fs.mkdirSync(sessDir, { recursive: true });
+  fs.writeFileSync(path.join(sessDir, 'workspace.yaml'), 'id: cli-1\ncwd: C:\\work\\demo\nname: Demo\n');
+  const eventsFile = path.join(sessDir, 'events.jsonl');
+  const iso = (offsetMs) => new Date(Date.now() - offsetMs).toISOString();
+  const usage = (ts, id, reasoning) => ({
+    type: 'session.usage_record', timestamp: ts,
+    data: { usage: { accounting: { usageId: id }, model: 'claude-opus-5.5', inputTokens: 1000, cacheReadTokens: 700, cacheWriteTokens: 200, outputTokens: 50, reasoningTokens: reasoning } }
+  });
+  fs.writeFileSync(eventsFile, [
+    { type: 'session.start', timestamp: iso(60000), data: { selectedModel: 'claude-opus-5.5', context: { cwd: 'C:\\work\\demo' } } },
+    { type: 'user.message', timestamp: iso(59000), data: { content: 'do it' } },
+    usage(iso(58000), 'u1', 10),
+    { type: 'tool.execution_start', timestamp: iso(57000), data: { toolName: 'powershell', toolCallId: 't1' } },
+    { type: 'permission.requested', timestamp: iso(57000), data: { requestId: 'p1', permissionRequest: { kind: 'shell', toolCallId: 't1', fullCommandText: 'git status' } } },
+    { type: 'permission.completed', timestamp: iso(56000), data: { requestId: 'p1', result: { kind: 'approved' }, decisionSource: 'human_response' } }
+  ].map((o) => JSON.stringify(o)).join('\n') + '\n');
+  const cliEnvBackup = { APPDATA: process.env.APPDATA, USERPROFILE: process.env.USERPROFILE, HOME: process.env.HOME };
+  process.env.APPDATA = cliRoot;
+  process.env.USERPROFILE = cliRoot;
+  process.env.HOME = cliRoot;
+  const analyticsPath = require.resolve('../lib/analytics');
+  delete require.cache[analyticsPath];
+  const realNow = Date.now;
+  try {
+    const analytics = require(analyticsPath);
+    const today = analytics.getAllAnalytics().copilot.today;
+    assert.strictEqual(today.summary.turnsCount, 1);
+    assert.strictEqual(today.summary.inputTokens, 100, 'cached tokens must be split off the input');
+    assert.strictEqual(today.summary.cacheReadTokens, 700);
+    assert.strictEqual(today.summary.cacheWriteTokens, 200);
+    assert.strictEqual(today.summary.outputTokens, 50);
+    assert(today.summary.estimatedCost > 0);
+    assert.strictEqual(today.tools.totalCalls, 1);
+    assert.strictEqual(today.approvals.manual, 1);
+
+    // Appended events are picked up incrementally once the bundle cache has expired.
+    fs.appendFileSync(eventsFile, JSON.stringify(usage(iso(1000), 'u2', 0)) + '\n');
+    Date.now = () => realNow() + 60000;
+    assert.strictEqual(analytics.getAllAnalytics().copilot.today.summary.turnsCount, 2);
+    console.log('✓ Copilot CLI analytics tests passed successfully.');
+  } finally {
+    Date.now = realNow;
+    delete require.cache[analyticsPath];
+    for (const [k, v] of Object.entries(cliEnvBackup)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    fs.rmSync(cliRoot, { recursive: true, force: true });
+  }
 })().catch((err) => {
   console.error(err);
   process.exit(1);

@@ -50,6 +50,8 @@ Nur lesend, aus den lokalen Konfigurations- und Datenordnern:
 - `globalStorage/github.copilot-chat/session-store.db` — SQLite-Sessionspeicher der Copilot-Chats.
 - `workspaceStorage/<hash>/chatSessions/` — Chat- und Agent-Sessions je Workspace, für Live-Zustand
   und Verlauf.
+- `~/.copilot/session-state/<sessionId>/events.jsonl` — Copilot-CLI- bzw. Agent-Host-Sessions; die
+  `session.usage_record`-Events liefern Tokens und Modelle für die Analyse.
 - Hintergrund: `.agents/plans/2026-10-04_session-dashboard-copilot-integration.md`.
 
 Alle drei Schnittstellen nutzen interne, undokumentierte Wege. Hintergrund und Belege:
