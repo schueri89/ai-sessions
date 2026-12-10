@@ -15,10 +15,14 @@ weil dort alle Repos nebeneinanderliegen, und wird nie deployt.
   über interne, undokumentierte Wege. Bricht ein Anbieter sein Format, zuerst dort suchen; die
   Belege stehen in den Plänen unter `.agents/plans/`.
 - **Einzige Schreibzugriffe nach außen: JIRA-Aktionen von „🚀 Umsetzen“** (`lib/jiraIssueActions.js`,
-  Copilot-Tools in `lib/jiraLmTools.js`). Nur feste Aktionen (Rückfrage, Start, Abschluss), nur für in
-  diesem Fenster gestartete Vorgänge, immer mit modaler Bestätigung; Empfänger kommen aus den
-  Rollen-Feldern, nie vom Modell. Geschrieben wird mit dem JIRA-Zugang der Zugangsdatei (derzeit das
-  technische Konto „Code Review“); „ich“ ist der Benutzer aus `sessionDashboard.myIssues.user` — Plan
+  Übergabe per Datei in `lib/jiraHandoff.js`). Copilot schreibt nie selbst nach JIRA: Es legt
+  `globalStorage/jira/<KEY>/ergebnis.json` (Rückfrage oder Abschluss) ab, das Dashboard zeigt
+  „📨 Rückfrage senden“ / „✅ Abschluss senden“ und schreibt erst nach modaler Bestätigung. Nur für über
+  „🚀 Umsetzen“ gestartete Vorgänge (`globalState`), Empfänger kommen aus den Rollen-Feldern, nie vom
+  Modell. **Keine Copilot-Extension-Tools und kein MCP:** Der Copilot-Harness sieht keine Tools anderer
+  Extensions, und MCP ist per Firmenrichtlinie gesperrt (`HKLM\SOFTWARE\Policies\Microsoft\VSCode`
+  `ChatMCP = none`). Geschrieben wird mit dem JIRA-Zugang der Zugangsdatei (derzeit das technische
+  Konto „Code Review“); „ich“ ist der Benutzer aus `sessionDashboard.myIssues.user` — Plan
   `2026-12-09_jira-ticket-umsetzung-copilot.md`.
 - **Eigener Zustand** („Erledigt", „Gemerkt") liegt in `lib/doneStore.js` / `lib/bookmarkStore.js`. Ein
   Lesefehler darf diese Markierungen nie überschreiben — Plan

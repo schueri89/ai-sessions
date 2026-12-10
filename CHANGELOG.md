@@ -2,6 +2,11 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.120.0] – 10.12.2026
+
+- **Vorgänge: Copilot-Ergebnisse per Klick an JIRA senden:** Nach „🚀 Umsetzen“ legt Copilot seine Rückfrage oder den Abschluss als Datei ab; am Vorgang erscheint dann „📨 Rückfrage senden“ bzw. „✅ Abschluss senden“ (plus Hinweis mit Direkt-Button), und nach Prüfung der Vorschau schreibt das Dashboard Kommentar, Test-Anweisung und ggf. Status nach JIRA. Damit funktioniert der Ablauf auch mit dem Copilot-Harness, der keine Extension-Tools nutzen kann.
+- **Status beim Abschluss:** Ist der Status-Wechsel eingeschaltet, geht der Vorgang beim Abschluss bei Bedarf über „In Development“ nach „Codereview“.
+
 ## [0.119.1] – 10.12.2026
 
 - **Analyse zeigt wieder Copilot-Statistiken:** Copilot-Chats, die über die Copilot CLI bzw. den VS-Code-Agent-Host laufen (`~/.copilot/session-state`), fließen jetzt in Tokens, Kosten, Modelle, Projekte, Tools und Freigaben ein. Bisher wurden nur die alten VS-Code-Chatdateien ausgewertet, weshalb die Analyse seit dem Umstieg leer blieb. Die Event-Logs werden inkrementell gelesen.
