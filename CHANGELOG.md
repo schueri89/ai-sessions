@@ -2,6 +2,11 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.122.0] – 10.12.2026
+
+- **Vorgänge: Copilot bezieht verknüpfte Module und Globalservices ein:** Bei „🚀 Umsetzen“ prüft und ändert Copilot auch die im Projekt verknüpften Module sowie alle Globalservice-Projekte und legt in jedem geänderten Repository den Branch des Vorgangs an.
+- **Vorgänge: Button „✅ Abschließen“:** Der Button zum Senden des fertigen Ergebnisses heißt jetzt „✅ Abschließen“; solange er angezeigt wird, entfällt „🚀 Umsetzen“ bzw. „🔧 Nacharbeiten“.
+
 ## [0.121.0] – 10.12.2026
 
 - **Vorgänge: Status „In Development“ beim Start:** „🚀 Umsetzen“ setzt den Vorgang direkt beim Start der Copilot-Analyse auf „In Development“ (bei noch nicht freigegebenen Vorgängen nicht).

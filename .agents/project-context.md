@@ -17,7 +17,7 @@ weil dort alle Repos nebeneinanderliegen, und wird nie deployt.
 - **Einzige Schreibzugriffe nach außen: JIRA-Aktionen von „🚀 Umsetzen“** (`lib/jiraIssueActions.js`,
   Übergabe per Datei in `lib/jiraHandoff.js`). Copilot schreibt nie selbst nach JIRA: Es legt
   `globalStorage/jira/<KEY>/ergebnis.json` (Rückfrage oder Abschluss) ab, das Dashboard zeigt
-  „📨 Rückfrage senden“ / „✅ Abschluss senden“ und schreibt erst nach modaler Bestätigung. Nur für über
+  „📨 Rückfrage senden“ / „✅ Abschließen“ und schreibt erst nach modaler Bestätigung. Nur für über
   „🚀 Umsetzen“ gestartete Vorgänge (`globalState`), Empfänger kommen aus den Rollen-Feldern, nie vom
   Modell. **Keine Copilot-Extension-Tools und kein MCP:** Der Copilot-Harness sieht keine Tools anderer
   Extensions, und MCP ist per Firmenrichtlinie gesperrt (`HKLM\SOFTWARE\Policies\Microsoft\VSCode`
