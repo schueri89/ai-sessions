@@ -524,7 +524,7 @@ async function main() {
   const since = Date.parse('2026-12-10T10:00:00Z');
   const ev = (type, iso, data = {}) => JSON.stringify({ type, data, timestamp: iso });
   const ticketPrompt = (key) => `Setze den JIRA-Vorgang ${key} um.\n\n<jira-ticket key="${key}">\n# ${key}\n</jira-ticket>`;
-  const usage = (initiator, cost) => ({ usage: { model: 'claude-opus-5.5', modelDisplayName: 'Claude Opus 5.5', initiator, cost, inputTokens: 1000, outputTokens: 50, cacheReadTokens: 600, cacheWriteTokens: 300 } });
+  const usage = (initiator, cost) => ({ usage: { model: 'claude-opus-5.5', modelDisplayName: 'Claude Opus 5.5', initiator, cost, inputTokens: 1000, outputTokens: 50, cacheReadTokens: 600, cacheWriteTokens: 300, copilotUsage: { totalNanoAiu: 1250000000 } } });
   const writeSession = (id, lines) => {
     fs.mkdirSync(path.join(stateRoot, id), { recursive: true });
     fs.writeFileSync(path.join(stateRoot, id, 'events.jsonl'), lines.join('\n') + '\n{"type":"assistant.mes');
@@ -549,17 +549,17 @@ async function main() {
   assert.deepStrictEqual(sessionReport.findTicketSessions('EHFE-1', since, stateRoot).map((s) => s.id), ['a'], 'only sessions of the ticket since its start');
   const stats = sessionReport.collectSessionStats('EHFE-1', since, stateRoot);
   assert.deepStrictEqual(stats, {
-    sessions: 1, prompts: 2, apiCalls: 3, tools: 1, approvals: 1, manualApprovals: 1, premiumRequests: 30, activeMs: 15 * 60000,
+    sessions: 1, prompts: 2, apiCalls: 3, tools: 1, approvals: 1, manualApprovals: 1, premiumRequests: 30, nanoAiu: 3750000000, activeMs: 15 * 60000,
     tokens: { input: 300, output: 150, cacheRead: 1800, cacheWrite: 900 }, models: ['Claude Opus 5.5']
   });
   const report = sessionReport.formatSessionReport(stats, { startedAt: since, endedAt: since + 95 * 60000, repos: [{ name: 'logic', diff: { files: 1, added: 1200, removed: 3 } }] });
   assert.ok(/^- Arbeitszeit: 1 Std\. 35 Min\. \(\d\d\.12\.2026 \d\d:00 – \d\d\.12\.2026 \d\d:35, vom Start bis zum Abschluss\)$/m.test(report), report);
   for (const line of ['- KI aktiv: 15 Min. in 1 Copilot-Session', '- Modell: Claude Opus 5.5', '- Anfragen: 2 Prompts, 3 Modellaufrufe, 1 Tool-Aufrufe, 1 Freigaben (davon 1 manuell)',
-    '- Tokens: 3.150 gesamt – Eingabe 300, Ausgabe 150, Cache gelesen 1.800, Cache geschrieben 900', '- Premium-Requests: 30', '- Änderungen: logic: 1 Datei, +1.200 / −3']) {
+    '- Tokens: 3.150 gesamt – Eingabe 300, Ausgabe 150, Cache gelesen 1.800, Cache geschrieben 900', '- AI-Credits: 3,75', '- Premium-Requests: 30', '- Änderungen: logic: 1 Datei, +1.200 / −3']) {
     assert.ok(report.includes(line), `${line}\n${report}`);
   }
   assert.ok(sessionReport.formatSessionReport(sessionReport.collectSessionStats('EHFE-9', since, stateRoot), { startedAt: since, endedAt: since }).includes('Copilot-Session: nicht gefunden'));
-  console.log('✓ jiraSessionReport (ticket sessions since start, tokens, premium requests, active time, report)');
+  console.log('✓ jiraSessionReport (ticket sessions since start, tokens, AI credits, premium requests, active time, report)');
 
   fs.rmSync(tmp, { recursive: true, force: true });
   Module.prototype.require = origRequire;

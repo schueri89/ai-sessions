@@ -2,6 +2,10 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.124.0] – 10.12.2026
+
+- **Vorgänge: AI-Credits in der KI-Analyse:** Der Abschluss-Kommentar nennt zusätzlich die von Copilot für den Vorgang verbrauchten AI-Credits.
+
 ## [0.123.0] – 10.12.2026
 
 - **Vorgänge: Entwickler als Codereviewer-Ersatz:** Ist im Vorgang keine Codereviewer/in eingetragen, geht das Codereview beim Abschließen an den Entwickler, statt abzubrechen.
