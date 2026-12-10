@@ -2,7 +2,7 @@
   "name": "ai-sessions",
   "displayName": "AI Sessions",
   "description": "Zeigt alle laufenden Claude-Code-, Antigravity-, GitHub-Copilot-, OpenAI-Codex- und Cline-Sessions mit Zustand: wartet, arbeitet, fertig, erledigt.",
-  "version": "0.118.0",
+  "version": "0.119.0",
   "publisher": "schueri",
   "private": true,
   "license": "UNLICENSED",
@@ -975,10 +975,11 @@
               "Needs Bugfix",
               "In Review",
               "Codereview",
+              "Ready for Deploy",
               "Deployed to Staging",
               "Ready for Live"
             ],
-            "markdownDescription": "Globale Reihenfolge der JIRA-Status (Groß-/Kleinschreibung egal): Vorgangsliste einer Lösungsversion im Tab **Releases** und Status-Blöcke im Tab **Meine Vorgänge**. Nicht aufgeführte Status folgen danach, sortiert nach Kategorie (Offen, In Arbeit, Erledigt) und Name. Ersetzt `sessionDashboard.myIssues.statusOrder`."
+            "markdownDescription": "Globale Reihenfolge der JIRA-Status (Groß-/Kleinschreibung egal): Vorgangsliste einer Lösungsversion im Tab **Releases** und Status-Blöcke im Tab **Vorgänge**. Nicht aufgeführte Status folgen danach, sortiert nach Kategorie (Offen, In Arbeit, Erledigt) und Name. Ersetzt `sessionDashboard.myIssues.statusOrder`."
           },
           "sessionDashboard.releases.reviewPrompt": {
             "type": "string",
@@ -1020,13 +1021,13 @@
         }
       },
       {
-        "title": "Tab: Meine Vorgänge",
+        "title": "Tab: Vorgänge",
         "order": 7,
         "properties": {
           "sessionDashboard.myIssues.enabled": {
             "type": "boolean",
             "default": false,
-            "markdownDescription": "Tab **📋 Meine Vorgänge** im Session-Dashboard anzeigen: eigene JIRA-Vorgänge als Liste, gruppiert nach Status, mit **🔍 Code**-Review und **🚀 Umsetzen** per Copilot-Agent. Nutzt Zugangsdatei, Entwickler-Feld, Status-Reihenfolge und Review-Prompt aus **Tab: Releases**."
+            "markdownDescription": "Tab **📋 Vorgänge** im Session-Dashboard anzeigen: eigene JIRA-Vorgänge als Liste, gruppiert nach Status, mit **🔍 Code**-Review und **🚀 Umsetzen** per Copilot-Agent. Nutzt Zugangsdatei, Entwickler-Feld, Status-Reihenfolge und Review-Prompt aus **Tab: Releases**."
           },
           "sessionDashboard.myIssues.user": {
             "type": "string",
@@ -1036,12 +1037,42 @@
           "sessionDashboard.myIssues.jql": {
             "type": "string",
             "default": "(assignee = {user} OR {developerField} = {user}) AND (statusCategory != Done OR updated >= -14d) ORDER BY updated DESC",
-            "markdownDescription": "JQL-Abfrage für den Tab **Meine Vorgänge**. Platzhalter: `{user}` (dein Account), `{developerField}` (Entwickler-Feld aus `sessionDashboard.releases.developerField`, z. B. `cf[10055]`)."
+            "markdownDescription": "JQL-Abfrage für den Tab **Vorgänge**. Platzhalter: `{user}` (dein Account), `{developerField}` (Entwickler-Feld aus `sessionDashboard.releases.developerField`, z. B. `cf[10055]`)."
           },
           "sessionDashboard.myIssues.dueField": {
             "type": "string",
             "default": "customfield_10050",
             "markdownDescription": "ID des JIRA-Datumsfeldes für die Spalte **Fälligkeit** (\"Fälligkeit der Entwicklung\"), z. B. `customfield_10050` oder `duedate`."
+          },
+          "sessionDashboard.myIssues.assigneeOnlyStatuses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "Ready for Development"
+            ],
+            "markdownDescription": "JIRA-Status (Groß-/Kleinschreibung egal), in denen ein Vorgang im Tab **Vorgänge** nur angezeigt wird, wenn er dir als **Bearbeiter** zugewiesen ist – reine Entwickler-Zuordnung reicht dort nicht."
+          },
+          "sessionDashboard.myIssues.collapsedStatuses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "Geschlossen"
+            ],
+            "markdownDescription": "JIRA-Status (Groß-/Kleinschreibung egal), deren Block im Tab **Vorgänge** standardmäßig eingeklappt ist."
+          },
+          "sessionDashboard.myIssues.statusLabels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {
+              "Erledigt": "Live / Erledigt"
+            },
+            "markdownDescription": "Anzeigenamen für JIRA-Status im Tab **Vorgänge** (JIRA-Statusname → Anzeigename, Groß-/Kleinschreibung egal). Reihenfolge und Logik nutzen weiter den JIRA-Namen. Nur in der `settings.json` bearbeitbar."
           },
           "sessionDashboard.myIssues.implementPrompt": {
             "type": "string",

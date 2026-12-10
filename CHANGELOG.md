@@ -2,6 +2,14 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.119.0] – 10.12.2026
+
+- **Tab „Vorgänge“:** „Meine Vorgänge“ heißt jetzt „📋 Vorgänge“.
+- **Ready for Development nur als Bearbeiter:** Vorgänge in „Ready for Development“ erscheinen nur noch, wenn sie dir zugewiesen sind (Einstellung `sessionDashboard.myIssues.assigneeOnlyStatuses`).
+- **„Geschlossen“ eingeklappt:** Der Block „Geschlossen“ ist standardmäßig eingeklappt (Einstellung `sessionDashboard.myIssues.collapsedStatuses`).
+- **„Live / Erledigt“:** Der Status „Erledigt“ wird als „Live / Erledigt“ angezeigt; Anzeigenamen sind über `sessionDashboard.myIssues.statusLabels` anpassbar.
+- **Reihenfolge:** „Ready for Deploy“ folgt in der Standard-Reihenfolge direkt auf „Codereview“ (Releases und Vorgänge).
+
 ## [0.118.0] – 09.12.2026
 
 - **Meine Vorgänge: JIRA-Vorgänge mit Copilot umsetzen:** Der neue Button „🚀 Umsetzen“ übergibt einen Vorgang mit Beschreibung, allen Kommentaren und Anhängen (Bilder werden direkt angehängt) an einen neuen Copilot-Agent-Chat; Copilot stellt bei fehlenden Infos eine Rückfrage an IT-Ansprechpartner und Fachabteilung oder setzt die Aufgabe um und hinterlegt Test-Anweisung und Abschluss-Kommentar für Codereviewer/in und IT-Ansprechpartner – jede Änderung in JIRA muss vorher bestätigt werden.

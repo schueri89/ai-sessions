@@ -11,7 +11,7 @@ Module.prototype.require = function (id) {
   return origRequire.apply(this, arguments);
 };
 
-const { fetchMyIssues, isMyIssuesUrl, buildJql, groupByStatus, normalizeMyIssue } = require('../lib/jiraMyIssues');
+const { fetchMyIssues, isMyIssuesUrl, buildJql, groupByStatus, filterAssigneeOnly, normalizeMyIssue } = require('../lib/jiraMyIssues');
 
 console.log('Testing lib/jiraMyIssues.js (JQL, normalizing, status columns)...');
 
@@ -71,6 +71,16 @@ const ordered = groupByStatus(issues, ['In Arbeit', 'Codereview']);
 assert.deepStrictEqual(ordered.map((c) => c.status), ['In Arbeit', 'Codereview', 'Offen', 'Live'], 'configured order first');
 assert.deepStrictEqual(ordered[1].issues.map((i) => i.key), ['A-2', 'A-5'], 'status match case-insensitive, JQL order kept');
 console.log('✓ groupByStatus (category order, configured order, case-insensitive)');
+
+const view = groupByStatus([norm('B-1', 'Erledigt', 'done'), norm('B-2', 'Geschlossen', 'done')], [], { statusLabels: { erledigt: 'Live / Erledigt' }, collapsedStatuses: ['geschlossen'] });
+assert.deepStrictEqual(view.map((c) => [c.status, c.label, c.collapsed]), [['Erledigt', 'Live / Erledigt', false], ['Geschlossen', 'Geschlossen', true]]);
+console.log('✓ groupByStatus (status labels, collapsed by default)');
+
+const asDev = norm('C-1', 'Ready for Development', 'new');
+const asAssignee = normalizeMyIssue(raw('C-2', 'ready for development', 'new', { assignee: { accountId: me } }), 'https://j', ready, 'customfield_10055', me, 'customfield_10050');
+const other = norm('C-3', 'In Development', 'indeterminate');
+assert.deepStrictEqual(filterAssigneeOnly([asDev, asAssignee, other], ['Ready for Development']).map((i) => i.key), ['C-2', 'C-3']);
+console.log('✓ filterAssigneeOnly (only assigned issues in configured statuses)');
 
 assert.strictEqual(isMyIssuesUrl('https://ehoi.atlassian.net/browse/X-1'), false, 'no URL accepted before a successful fetch');
 

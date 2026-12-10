@@ -23,7 +23,7 @@ const expectedCategories = [
   { title: 'Tab: Logs', order: 4, count: 3 },
   { title: 'Tab: Deploys', order: 5, count: 8 },
   { title: 'Tab: Releases', order: 6, count: 10 },
-  { title: 'Tab: Meine Vorgänge', order: 7, count: 12 },
+  { title: 'Tab: Vorgänge', order: 7, count: 15 },
   { title: 'Statusleiste & Limits', order: 8, count: 4 },
   { title: 'Sounds', order: 9, count: 17 },
   { title: 'Benachrichtigungen', order: 10, count: 8 },
@@ -49,7 +49,7 @@ expectedCategories.forEach((expected, idx) => {
   });
 });
 
-assert.strictEqual(totalPropsCount, 100, `Total property count across all categories must be exactly 100, got ${totalPropsCount}`);
+assert.strictEqual(totalPropsCount, 103, `Total property count across all categories must be exactly 103, got ${totalPropsCount}`);
 
 // Specific key checks
 assert(cfg[0].properties['sessionDashboard.jiraBaseUrl'], 'jiraBaseUrl must be in Tab: Sessions');
@@ -94,10 +94,10 @@ assert(cfg[5].properties['sessionDashboard.releases.reviewPrompt'], 'releases.re
 assert(cfg[5].properties['sessionDashboard.sound.releases.enabled'], 'sound.releases.enabled must be in Tab: Releases');
 assert(cfg[5].properties['sessionDashboard.sound.releases.sound'], 'sound.releases.sound must be in Tab: Releases');
 assert(cfg[5].properties['sessionDashboard.notifications.releases'], 'notifications.releases must be in Tab: Releases');
-assert(cfg[6].properties['sessionDashboard.myIssues.enabled'], 'myIssues.enabled must be in Tab: Meine Vorgänge');
-assert(cfg[6].properties['sessionDashboard.myIssues.user'], 'myIssues.user must be in Tab: Meine Vorgänge');
-assert(cfg[6].properties['sessionDashboard.myIssues.jql'], 'myIssues.jql must be in Tab: Meine Vorgänge');
-assert(cfg[6].properties['sessionDashboard.myIssues.dueField'], 'myIssues.dueField must be in Tab: Meine Vorgänge');
+assert(cfg[6].properties['sessionDashboard.myIssues.enabled'], 'myIssues.enabled must be in Tab: Vorgänge');
+assert(cfg[6].properties['sessionDashboard.myIssues.user'], 'myIssues.user must be in Tab: Vorgänge');
+assert(cfg[6].properties['sessionDashboard.myIssues.jql'], 'myIssues.jql must be in Tab: Vorgänge');
+assert(cfg[6].properties['sessionDashboard.myIssues.dueField'], 'myIssues.dueField must be in Tab: Vorgänge');
 assert(cfg[5].properties['sessionDashboard.releases.statusOrder'], 'releases.statusOrder (global status order) must be in Tab: Releases');
 assert(cfg[8].properties['sessionDashboard.sound.taskFailed.enabled'], 'sound.taskFailed.enabled must be in Sounds');
 assert(cfg[8].properties['sessionDashboard.sound.taskFailed.sound'], 'sound.taskFailed.sound must be in Sounds');
