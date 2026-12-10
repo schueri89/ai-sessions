@@ -276,6 +276,7 @@ async function main() {
   assert.ok(built.includes('"key": "EHFE-1", "type": "completion"') && built.includes('R:\\ergebnis.json'));
   assert.ok(built.includes('Branch `EHFE-1`') && built.includes('"branch": "EHFE-1"') && !built.includes('feature/'), 'branch is named after the key only');
   assert.ok(built.includes('ohne Präfix') && built.includes('alle Anhänge') && built.includes('„Vorgänge“'), 'umlauts survive');
+  assert.ok(built.includes('eingebundenen Modulen') && built.includes('`P\\module` verknüpft') && built.includes('alle Globalservice-Projekte') && built.includes('Andere Arbeitsordner') && built.includes('in jedem geänderten Repository auf dem Branch `EHFE-1`') && built.includes('Repository-Namen voran'), 'only modules linked in <project>\\module plus all globalservices are checked and changed on the same branch');
   const myIssuesProps = require('../package.json').contributes.configuration.find((c) => c.properties['sessionDashboard.myIssues.implementPrompt']).properties;
   for (const [id, prop] of Object.entries(myIssuesProps)) {
     assert.ok(!/[A-Za-z]\?[a-zäöü]/.test(JSON.stringify(prop).replace(/https?:[^\s"`]+/g, '')), `no broken umlauts in ${id}`);
