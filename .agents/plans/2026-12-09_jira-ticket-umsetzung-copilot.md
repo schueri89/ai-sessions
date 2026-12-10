@@ -318,3 +318,9 @@ npm run package
 - **Neuer Ablauf:** „🚀 Umsetzen“ schreibt `globalStorage/jira/<KEY>/vorgang.md` (vollständiger Vorgang), Anhänge nach `…/anhaenge/` und merkt den Vorgang in `globalState` (überlebt Fenster-Neustarts). Copilot schreibt `…/ergebnis.json` (`type: questions` oder `completion`). Ein Datei-Watcher meldet „Copilot hat eine Rückfrage/einen Abschluss vorbereitet“ mit Button „Prüfen & senden“; am Vorgang erscheint „📨 Rückfrage senden“ bzw. „✅ Abschluss senden“. Senden → modale Vorschau → JIRA; danach wird die Datei als `ergebnis-gesendet-<Zeit>.json` archiviert („Ergebnis verwerfen“ entsprechend).
 - **Start-Aktion entfällt:** Bei eingeschalteten Status-Wechseln geht der Abschluss bei Bedarf über *In Development* nach *Codereview* (zweiter Übergang wird nach dem ersten frisch ermittelt).
 - **Spätere Automatisierung:** Statt Klicks zu simulieren, könnte eine Einstellung „automatisch senden“ das Ergebnis direkt nach Erkennung senden – sinnvoll höchstens stufenweise (z. B. Status automatisch, Kommentare weiter mit Bestätigung).
+
+## 10. Start-Status und Branch-Name (v0.121.0, 10.12.2026)
+
+- **🚀 Umsetzen** setzt den Vorgang direkt beim Start auf *In Development* (Übergang über den Zielstatus-Namen; ohne eigenen Bestätigungsdialog, weil der Klick selbst die Absicht ist und kein Kommentar entsteht). Ausnahme: Modus „Nur Vollständigkeitsprüfung“ (Vorgang noch *Offen*). Ist der Übergang nicht erreichbar, bricht der Start mit Fehlermeldung ab, und es öffnet sich kein Chat.
+- Der Branch heißt nur noch wie der Vorgang (`{key}`, z. B. `EHFE-1234`).
+- **Lehre:** Texte mit Umlauten nie per `@'…'@ | node -` schreiben – die PowerShell-Pipe ersetzt Nicht-ASCII-Zeichen durch `?` (so in 0.120.0 passiert). Skripte als UTF-8-Datei schreiben und ausführen; `test/check-jira-issue-actions.js` prüft die Einstellungstexte jetzt darauf.

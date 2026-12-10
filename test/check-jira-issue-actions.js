@@ -274,6 +274,12 @@ async function main() {
   const built = actions.buildImplementPrompt(defaultPrompt, d, [], { projectDir: 'P', mode: 'new', maxComments: 20, resultFile: 'R:\\ergebnis.json', ticketFile: 'R:\\vorgang.md' });
   assert.ok(!/\{(key|title|url|status|projectDir|mode|resultFile|ticketFile|ticket)\}/.test(built) && !built.includes('aiSessions_jira'), 'default prompt fully filled, no tool references');
   assert.ok(built.includes('"key": "EHFE-1", "type": "completion"') && built.includes('R:\\ergebnis.json'));
+  assert.ok(built.includes('Branch `EHFE-1`') && built.includes('"branch": "EHFE-1"') && !built.includes('feature/'), 'branch is named after the key only');
+  assert.ok(built.includes('ohne Präfix') && built.includes('alle Anhänge') && built.includes('„Vorgänge“'), 'umlauts survive');
+  const myIssuesProps = require('../package.json').contributes.configuration.find((c) => c.properties['sessionDashboard.myIssues.implementPrompt']).properties;
+  for (const [id, prop] of Object.entries(myIssuesProps)) {
+    assert.ok(!/[A-Za-z]\?[a-zäöü]/.test(JSON.stringify(prop).replace(/https?:[^\s"`]+/g, '')), `no broken umlauts in ${id}`);
+  }
   console.log('✓ buildImplementPrompt (escaping, placeholders, comment limit, attachments)');
 
   // --- Plans ---
@@ -322,6 +328,20 @@ async function main() {
   assert.deepStrictEqual(via.transitions.map((t) => [t.id, t.from, t.to]), [['11', 'Ready for Development', 'In Development'], [null, 'In Development', 'Codereview']], 'via In Development');
   assert.deepStrictEqual(actions.planCompleteImplementation(details({ status: { name: 'Codereview' } }), ME, input, on, []).transitions, [], 'already in Codereview');
   console.log('✓ status path to Codereview (direct, via In Development, already there)');
+
+  respond = (c) => (c.method === 'GET'
+    ? { status: 200, body: { transitions: [{ id: '11', name: 'Start Progress', to: { name: 'In Development' } }] } }
+    : { status: 204 });
+  calls.length = 0;
+  assert.strictEqual(await actions.moveToInDevelopment(conn, details(), cfg), true);
+  assert.deepStrictEqual(calls.map((c) => `${c.method} ${c.url.pathname}`), ['GET /rest/api/3/issue/EHFE-1/transitions', 'POST /rest/api/3/issue/EHFE-1/transitions']);
+  assert.deepStrictEqual(calls[1].body, { transition: { id: '11' } });
+  calls.length = 0;
+  assert.strictEqual(await actions.moveToInDevelopment(conn, details({ status: { name: 'in development' } }), cfg), false);
+  assert.strictEqual(calls.length, 0, 'already In Development -> no request');
+  respond = () => ({ status: 200, body: { transitions: [{ id: '171', name: 'In Review', to: { name: 'In Review' } }] } });
+  await assert.rejects(actions.moveToInDevelopment(conn, details(), cfg), /„In Development“ ist vom aktuellen Status aus nicht erreichbar/);
+  console.log('✓ moveToInDevelopment (transition at start, already there, not reachable)');
 
   // --- Execution order & partial failure ---
   respond = (c) => ({ status: c.method === 'POST' && c.url.pathname.endsWith('/comment') ? 201 : 204, body: c.url.pathname.endsWith('/comment') ? { id: '9' } : undefined });

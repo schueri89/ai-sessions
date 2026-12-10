@@ -2,6 +2,12 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.121.0] – 10.12.2026
+
+- **Vorgänge: Status „In Development“ beim Start:** „🚀 Umsetzen“ setzt den Vorgang direkt beim Start der Copilot-Analyse auf „In Development“ (bei noch nicht freigegebenen Vorgängen nicht).
+- **Branch heißt wie der Vorgang:** Copilot arbeitet auf einem Branch, der genau wie der Vorgang heißt (z. B. `EHFE-1234`).
+- **Umlaute im Copilot-Prompt repariert:** Der Umsetzungs-Prompt und drei Einstellungsbeschreibungen enthielten seit 0.120.0 „?“ statt Umlauten.
+
 ## [0.120.0] – 10.12.2026
 
 - **Vorgänge: Copilot-Ergebnisse per Klick an JIRA senden:** Nach „🚀 Umsetzen“ legt Copilot seine Rückfrage oder den Abschluss als Datei ab; am Vorgang erscheint dann „📨 Rückfrage senden“ bzw. „✅ Abschluss senden“ (plus Hinweis mit Direkt-Button), und nach Prüfung der Vorschau schreibt das Dashboard Kommentar, Test-Anweisung und ggf. Status nach JIRA. Damit funktioniert der Ablauf auch mit dem Copilot-Harness, der keine Extension-Tools nutzen kann.
