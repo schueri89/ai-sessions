@@ -71,6 +71,8 @@ https.request = (url, opts, cb) => {
 const { adfToMarkdown, markdownToAdf } = require('../lib/jiraAdf');
 const actions = require('../lib/jiraIssueActions');
 const handoff = require('../lib/jiraHandoff');
+const jiraGit = require('../lib/jiraGit');
+const sessionReport = require('../lib/jiraSessionReport');
 
 const ME = { accountId: 'me', displayName: 'Raphael Schürholz' };
 const IT = { accountId: 'it', displayName: 'Nicole Valdez Vid' };
@@ -303,10 +305,18 @@ async function main() {
   const input = { summary: 'Überschrift entfernt', testInstructions: '1. Startseite öffnen', branch: 'feature/EHFE-1-x', commits: ['abc123 EHFE-1: Überschrift entfernt'] };
   const off = { ...cfg, statusChanges: false };
   const on = { ...cfg, statusChanges: true };
-  assert.throws(() => actions.planCompleteImplementation(details({ customfield_10056: null }), ME, input, on, transitions), /keine Codereviewer\/in/);
+  const fallback = actions.planCompleteImplementation(details({ customfield_10056: null }), ME, input, on, transitions);
+  assert.deepStrictEqual(fallback.mentions.map((m) => [m.accountId, m.roles]), [['me', ['Entwickler']], ['it', ['IT-Ansprechpartner']]], 'developer reviews without reviewer and is mentioned');
+  assert.ok(fallback.warnings.some((w) => /Keine Codereviewer\/in eingetragen – das Codereview geht an den Entwickler Raphael Schürholz/.test(w)));
+  assert.ok(fallback.comment.startsWith('Umsetzung abgeschlossen – bitte um Codereview durch Raphael Schürholz (Entwickler, da keine Codereviewer/in eingetragen ist).'), fallback.comment);
+  assert.ok(!fallback.assignTo, 'developer is already the assignee');
+  assert.throws(() => actions.planCompleteImplementation(details({ customfield_10056: null, customfield_10055: null }), ME, input, on, transitions), /weder eine Codereviewer\/in noch ein Entwickler/);
   const done1 = actions.planCompleteImplementation(details(), ME, input, off, transitions);
   assert.ok(!done1.transitions.length && !done1.assignTo && done1.info.length, 'status changes switched off');
   assert.deepStrictEqual(done1.mentions.map((m) => m.accountId), ['rev', 'it'], 'reviewer and IT contact');
+  assert.ok(done1.comment.startsWith('Umsetzung abgeschlossen – bitte um Codereview durch Robert Review (Codereviewer/in).'));
+  assert.ok(!done1.comment.includes('## KI-Analyse'), 'no analysis section without analysis');
+  assert.ok(actions.planCompleteImplementation(details(), ME, input, off, transitions, { analysis: '- Arbeitszeit: 5 Min.' }).comment.endsWith('## KI-Analyse\n\n- Arbeitszeit: 5 Min.'));
   assert.deepStrictEqual(done1.fieldUpdates.map((u) => u.fieldId), ['customfield_10071']);
   const done2 = actions.planCompleteImplementation(details(), ME, { ...input, deployInstructions: 'Cache leeren' }, on, transitions);
   assert.deepStrictEqual(done2.transitions.map((t) => t.id), ['201'], 'direct transition when offered');
@@ -315,7 +325,7 @@ async function main() {
   assert.throws(() => actions.planCompleteImplementation(details(), ME, input, on, [transitions[0]]), /nicht erreichbar\. Mögliche Ziele: In Review/);
   const self = actions.planCompleteImplementation(details({ customfield_10056: ME }), ME, input, off, transitions);
   assert.ok(self.warnings.some((w) => /Selbst-Review/.test(w)));
-  assert.deepStrictEqual(self.mentions.map((m) => m.accountId), ['it']);
+  assert.deepStrictEqual(self.mentions.map((m) => m.accountId), ['me', 'it'], 'reviewer is mentioned even if it is me');
   const rework = actions.planCompleteImplementation(details({ customfield_10071: 'Alter Test' }), ME, input, off, transitions, { isRework: true });
   assert.ok(/^Alter Test\n\n---\n\n\*\*Nacharbeit vom \d\d\.\d\d\.\d{4}:\*\*\n\n1\. Startseite öffnen$/.test(rework.fieldUpdates[0].newValue), 'rework appends');
   assert.ok(actions.planCompleteImplementation(details({ customfield_10071: 'Alter Test' }), ME, input, off, transitions).warnings.some((w) => /überschrieben/.test(w)));
@@ -323,7 +333,7 @@ async function main() {
   assert.strictEqual(placeholder.testInstructions, '', 'JIRA placeholder "Please add" counts as empty');
   assert.ok(!actions.planCompleteImplementation(placeholder, ME, input, off, transitions).warnings.some((w) => /überschrieben/.test(w)));
   assert.throws(() => actions.planCompleteImplementation(details(), ME, { ...input, commits: [] }, off, transitions), /commits/);
-  console.log('✓ planCompleteImplementation (reviewer required, mentions, fields, status switch, rework, self review)');
+  console.log('✓ planCompleteImplementation (reviewer or developer fallback, mentions, fields, status switch, rework, self review, analysis)');
 
   const via = actions.planCompleteImplementation(details(), ME, input, on, [{ id: '11', name: 'Start', to: 'In Development' }]);
   assert.deepStrictEqual(via.transitions.map((t) => [t.id, t.from, t.to]), [['11', 'Ready for Development', 'In Development'], [null, 'In Development', 'Codereview']], 'via In Development');
@@ -423,16 +433,43 @@ async function main() {
   assert.ok(!fs.existsSync(paths.resultFile) && fs.readdirSync(paths.dir).some((f) => /^ergebnis-gesendet-/.test(f)), 'sent result is archived');
   assert.ok(!handoff.getStartedTickets(globalState)['EHFE-1'], 'ticket binding ends after sending');
 
-  await handoff.markStarted(globalState, 'EHFE-1', { mode: 'new', questionsOnly: false });
+  await handoff.markStarted(globalState, 'EHFE-1', { mode: 'new', questionsOnly: false, projectDir: 'C:\\projekt' });
   writeResult(completion);
   settings['sessionDashboard.myIssues'].statusChanges = true;
   calls.length = 0;
-  assert.strictEqual(await handoff.sendResult(root, globalState, 'EHFE-1'), 'sent');
+  const gitLog = [];
+  const repo = { name: 'logic', switchBack: true, defaultBranch: 'master', diff: { files: 2, added: 10, removed: 3 } };
+  const gitOps = {
+    findTicketRepos: async (k, dirs) => { gitLog.push(['find', k, dirs]); return [repo]; },
+    describeRepos: jiraGit.describeRepos,
+    pushBranches: async (repos, k) => { gitLog.push(['push', k, calls.filter((c) => c.method !== 'GET').length]); },
+    switchToDefault: async () => { gitLog.push(['switch', calls.filter((c) => c.method !== 'GET').length]); }
+  };
+  const statsFor = (sessions) => () => ({ ...sessionReport.collectSessionStats('EHFE-1', 0, path.join(tmp, 'leer')), sessions });
+  assert.strictEqual(await handoff.sendResult(root, globalState, 'EHFE-1', { gitOps, sessionStats: statsFor(1) }), 'sent');
+  assert.deepStrictEqual(gitLog, [['find', 'EHFE-1', ['C:\\projekt']], ['push', 'EHFE-1', 0], ['switch', 5]], 'push before JIRA, switch back after JIRA');
+  assert.ok(modalDetail.includes('Git: Branch EHFE-1 pushen in logic (danach → master)'), modalDetail);
+  assert.ok(modalDetail.includes('## KI-Analyse') && modalDetail.includes('- Änderungen: logic: 2 Dateien, +10 / −3'), modalDetail);
+  assert.ok(!modalDetail.includes('Keine Copilot-Session'), modalDetail);
   assert.ok(modalDetail.includes('Status: Ready for Development → In Development → Codereview'), modalDetail);
   assert.ok(modalDetail.includes('Zuweisung: Raphael Schürholz → Robert Review'), modalDetail);
   assert.deepStrictEqual(calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${c.url.pathname.split('/').pop()}${c.body && c.body.transition ? ' ' + c.body.transition.id : ''}`),
     ['PUT EHFE-1', 'PUT assignee', 'POST transitions 11', 'POST transitions 21', 'POST comment'], 'second hop looked up after the first transition');
   delete settings['sessionDashboard.myIssues'].statusChanges;
+
+  await handoff.markStarted(globalState, 'EHFE-1', { mode: 'new', questionsOnly: false, projectDir: 'C:\\projekt' });
+  writeResult(completion);
+  calls.length = 0;
+  modalDetail = '';
+  await assert.rejects(handoff.sendResult(root, globalState, 'EHFE-1', { gitOps: { ...gitOps, findTicketRepos: async () => [] }, sessionStats: statsFor(1) }), /Kein Repository mit nicht gepushten Commits auf dem Branch EHFE-1/);
+  assert.ok(!modalDetail && calls.every((c) => c.method === 'GET'), 'no repository -> no modal, nothing written');
+  modalAnswer = undefined;
+  assert.strictEqual(await handoff.sendResult(root, globalState, 'EHFE-1', { gitOps, sessionStats: statsFor(0) }), 'cancelled');
+  assert.ok(modalDetail.includes('Keine Copilot-Session zu EHFE-1 seit dem Start gefunden'), modalDetail);
+  modalAnswer = 'Senden';
+  await assert.rejects(handoff.sendResult(root, globalState, 'EHFE-1', { gitOps: { ...gitOps, switchToDefault: async () => { throw new Error('logic: Wechsel auf master fehlgeschlagen'); } }, sessionStats: statsFor(1) }),
+    /JIRA ist aktualisiert und EHFE-1 gepusht, aber logic: Wechsel auf master fehlgeschlagen/);
+  assert.ok(!handoff.getStartedTickets(globalState)['EHFE-1'], 'JIRA part is finished even if switching back fails');
 
   await handoff.markStarted(globalState, 'EHFE-1', { mode: 'new', questionsOnly: false });
   writeResult(questions);
@@ -441,7 +478,88 @@ async function main() {
   assert.strictEqual(await handoff.sendResult(root, globalState, 'EHFE-1'), 'discarded');
   assert.ok(calls.every((c) => c.method === 'GET') && !fs.existsSync(paths.resultFile), 'discarded -> archived, nothing written');
   assert.ok(handoff.getStartedTickets(globalState)['EHFE-1'], 'discarding keeps the ticket started');
-  console.log('✓ jiraHandoff (validation, started tickets, phase lock, cancel/send/discard, status path)');
+  console.log('✓ jiraHandoff (validation, started tickets, phase lock, cancel/send/discard, status path, git order, analysis)');
+
+  // --- Git: find, check, push and switch back with real repositories ---
+  const { execFileSync } = require('child_process');
+  const g = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const bare = path.join(tmp, 'remote.git');
+  const seed = path.join(tmp, 'seed');
+  fs.mkdirSync(seed);
+  g(tmp, 'init', '--bare', '-b', 'master', bare);
+  g(seed, 'init', '-b', 'master');
+  fs.writeFileSync(path.join(seed, 'a.txt'), 'eins\n');
+  g(seed, 'add', '.');
+  g(seed, 'commit', '-m', 'init');
+  g(seed, 'push', bare, 'master');
+  const logic = path.join(tmp, 'logic');
+  const other = path.join(tmp, 'other');
+  g(tmp, 'clone', bare, logic);
+  g(tmp, 'clone', bare, other);
+  g(logic, 'checkout', '-b', 'dev');
+  g(logic, 'checkout', '-b', 'EHFE-1');
+  fs.appendFileSync(path.join(logic, 'a.txt'), 'zwei\n');
+  g(logic, 'commit', '-am', 'EHFE-1: zwei');
+  const dirs = [logic, logic + path.sep, other, path.join(tmp, 'kein-repo')];
+  let repos = await jiraGit.findTicketRepos('EHFE-1', dirs);
+  assert.deepStrictEqual(repos.map((r) => [r.name, r.current, r.ahead, r.defaultBranch, r.switchBack, r.diff]), [['logic', 'EHFE-1', 1, 'dev', true, { files: 1, added: 1, removed: 0 }]], 'back to the branch from the reflog, not origin/HEAD');
+  fs.appendFileSync(path.join(logic, 'a.txt'), 'offen\n');
+  await assert.rejects(jiraGit.findTicketRepos('EHFE-1', dirs), /logic: nicht committete Änderungen auf EHFE-1/);
+  g(logic, 'checkout', '--', 'a.txt');
+  await jiraGit.pushBranches(repos, 'EHFE-1');
+  assert.ok(g(tmp, '--git-dir', bare, 'show-ref', 'refs/heads/EHFE-1'), 'branch pushed');
+  repos = await jiraGit.findTicketRepos('EHFE-1', dirs);
+  assert.deepStrictEqual(repos.map((r) => [r.name, r.ahead, r.switchBack]), [['logic', 0, true]], 'pushed but still checked out -> still found');
+  await jiraGit.switchToDefault(repos);
+  assert.strictEqual(g(logic, 'branch', '--show-current'), 'dev');
+  assert.deepStrictEqual(await jiraGit.findTicketRepos('EHFE-1', dirs), [], 'pushed and switched back -> nothing left');
+  g(other, 'branch', 'EHFE-1');
+  g(other, 'symbolic-ref', 'HEAD', 'refs/heads/EHFE-1');
+  await assert.rejects(jiraGit.findTicketRepos('EHFE-1', [other]), /other: Ausgangs-Branch von EHFE-1 nicht ermittelbar/);
+  await assert.rejects(jiraGit.findTicketRepos('EHFE-1; rm', dirs), /Ungültiger Vorgangsschlüssel/);
+  console.log('✓ jiraGit (find by branch, dedupe, dirty check, push, switch back to the branch from the reflog)');
+
+  // --- KI-Analyse from Copilot session events ---
+  const stateRoot = path.join(tmp, 'session-state');
+  const since = Date.parse('2026-12-10T10:00:00Z');
+  const ev = (type, iso, data = {}) => JSON.stringify({ type, data, timestamp: iso });
+  const ticketPrompt = (key) => `Setze den JIRA-Vorgang ${key} um.\n\n<jira-ticket key="${key}">\n# ${key}\n</jira-ticket>`;
+  const usage = (initiator, cost) => ({ usage: { model: 'claude-opus-5.5', modelDisplayName: 'Claude Opus 5.5', initiator, cost, inputTokens: 1000, outputTokens: 50, cacheReadTokens: 600, cacheWriteTokens: 300 } });
+  const writeSession = (id, lines) => {
+    fs.mkdirSync(path.join(stateRoot, id), { recursive: true });
+    fs.writeFileSync(path.join(stateRoot, id, 'events.jsonl'), lines.join('\n') + '\n{"type":"assistant.mes');
+  };
+  writeSession('a', [
+    ev('session.start', '2026-12-10T10:01:00Z'),
+    ev('user.message', '2026-12-10T10:01:01Z', { content: ticketPrompt('EHFE-1') }),
+    ev('assistant.turn_start', '2026-12-10T10:01:02Z', { turnId: '0' }),
+    ev('session.usage_record', '2026-12-10T10:01:10Z', usage('user', 15)),
+    ev('tool.execution_start', '2026-12-10T10:01:11Z', { toolName: 'powershell' }),
+    ev('permission.requested', '2026-12-10T10:01:11Z', { requestId: 'r1' }),
+    ev('permission.completed', '2026-12-10T10:01:20Z', { requestId: 'r1', decisionSource: 'human_response' }),
+    ev('session.usage_record', '2026-12-10T10:01:30Z', usage('agent', 15)),
+    ev('assistant.turn_end', '2026-12-10T10:11:02Z', { turnId: '0' }),
+    ev('user.message', '2026-12-10T10:20:00Z', { content: 'Bitte noch Tests' }),
+    ev('assistant.turn_start', '2026-12-10T10:20:01Z', { turnId: '1' }),
+    ev('session.usage_record', '2026-12-10T10:20:05Z', usage('user', 15)),
+    ev('assistant.turn_end', '2026-12-10T10:25:01Z', { turnId: '1' })
+  ]);
+  writeSession('b', [ev('user.message', '2026-12-10T10:02:00Z', { content: ticketPrompt('EHFE-2') }), ev('session.usage_record', '2026-12-10T10:02:05Z', usage('user', 15))]);
+  writeSession('c', [ev('user.message', '2026-12-10T08:00:00Z', { content: ticketPrompt('EHFE-1') }), ev('session.usage_record', '2026-12-10T08:00:05Z', usage('user', 15))]);
+  assert.deepStrictEqual(sessionReport.findTicketSessions('EHFE-1', since, stateRoot).map((s) => s.id), ['a'], 'only sessions of the ticket since its start');
+  const stats = sessionReport.collectSessionStats('EHFE-1', since, stateRoot);
+  assert.deepStrictEqual(stats, {
+    sessions: 1, prompts: 2, apiCalls: 3, tools: 1, approvals: 1, manualApprovals: 1, premiumRequests: 30, activeMs: 15 * 60000,
+    tokens: { input: 300, output: 150, cacheRead: 1800, cacheWrite: 900 }, models: ['Claude Opus 5.5']
+  });
+  const report = sessionReport.formatSessionReport(stats, { startedAt: since, endedAt: since + 95 * 60000, repos: [{ name: 'logic', diff: { files: 1, added: 1200, removed: 3 } }] });
+  assert.ok(/^- Arbeitszeit: 1 Std\. 35 Min\. \(\d\d\.12\.2026 \d\d:00 – \d\d\.12\.2026 \d\d:35, vom Start bis zum Abschluss\)$/m.test(report), report);
+  for (const line of ['- KI aktiv: 15 Min. in 1 Copilot-Session', '- Modell: Claude Opus 5.5', '- Anfragen: 2 Prompts, 3 Modellaufrufe, 1 Tool-Aufrufe, 1 Freigaben (davon 1 manuell)',
+    '- Tokens: 3.150 gesamt – Eingabe 300, Ausgabe 150, Cache gelesen 1.800, Cache geschrieben 900', '- Premium-Requests: 30', '- Änderungen: logic: 1 Datei, +1.200 / −3']) {
+    assert.ok(report.includes(line), `${line}\n${report}`);
+  }
+  assert.ok(sessionReport.formatSessionReport(sessionReport.collectSessionStats('EHFE-9', since, stateRoot), { startedAt: since, endedAt: since }).includes('Copilot-Session: nicht gefunden'));
+  console.log('✓ jiraSessionReport (ticket sessions since start, tokens, premium requests, active time, report)');
 
   fs.rmSync(tmp, { recursive: true, force: true });
   Module.prototype.require = origRequire;

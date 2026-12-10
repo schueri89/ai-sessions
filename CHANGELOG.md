@@ -2,6 +2,13 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.123.0] – 10.12.2026
+
+- **Vorgänge: Entwickler als Codereviewer-Ersatz:** Ist im Vorgang keine Codereviewer/in eingetragen, geht das Codereview beim Abschließen an den Entwickler, statt abzubrechen.
+- **Vorgänge: Codereviewer/in im Abschluss-Kommentar erwähnt:** Der Kommentar erwähnt die Codereviewer/in bzw. den Entwickler immer – auch wenn du es selbst bist – und nennt sie im Text.
+- **Vorgänge: Branches pushen und zurückwechseln:** „✅ Abschließen“ pusht den Branch des Vorgangs in allen betroffenen Repositories und wechselt danach zurück auf den Branch, von dem aus du ihn angelegt hast (z. B. `dev`).
+- **Vorgänge: KI-Analyse im Abschluss-Kommentar:** Der Kommentar enthält Arbeitszeit, aktive KI-Zeit, Modell, Prompts, Tool-Aufrufe und Freigaben, Tokens, Premium-Requests und den Änderungsumfang je Repository.
+
 ## [0.122.0] – 10.12.2026
 
 - **Vorgänge: Copilot bezieht verknüpfte Module und Globalservices ein:** Bei „🚀 Umsetzen“ prüft und ändert Copilot auch die im Projekt verknüpften Module sowie alle Globalservice-Projekte und legt in jedem geänderten Repository den Branch des Vorgangs an.

@@ -15,7 +15,9 @@ weil dort alle Repos nebeneinanderliegen, und wird nie deployt.
   über interne, undokumentierte Wege. Bricht ein Anbieter sein Format, zuerst dort suchen; die
   Belege stehen in den Plänen unter `.agents/plans/`.
 - **Einzige Schreibzugriffe nach außen: JIRA-Aktionen von „🚀 Umsetzen“** (`lib/jiraIssueActions.js`,
-  Übergabe per Datei in `lib/jiraHandoff.js`). Copilot schreibt nie selbst nach JIRA: Es legt
+  Übergabe per Datei in `lib/jiraHandoff.js`) **und das Pushen des Vorgangs-Branches beim „✅ Abschließen“**
+  (`lib/jiraGit.js`: Push von `{KEY}`, danach Wechsel auf den Ausgangs-Branch aus dem HEAD-Reflog, nicht
+  `origin/HEAD`). Copilot schreibt nie selbst nach JIRA: Es legt
   `globalStorage/jira/<KEY>/ergebnis.json` (Rückfrage oder Abschluss) ab, das Dashboard zeigt
   „📨 Rückfrage senden“ / „✅ Abschließen“ und schreibt erst nach modaler Bestätigung. Nur für über
   „🚀 Umsetzen“ gestartete Vorgänge (`globalState`), Empfänger kommen aus den Rollen-Feldern, nie vom
