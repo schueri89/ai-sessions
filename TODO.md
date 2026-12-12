@@ -2,7 +2,7 @@
 Hier pflegen wir gemeinsam die anstehenden Aufgaben. Nur Vorhaben – Hintergründe und Entscheidungen stehen in `.agents/plans/` bzw. `.agents/project-context.md`.
 
 ## Offene Aufgaben
-- [ ] Büro: Andere Abteilungen ergänzen über JIRA (quasi zugewiesene Personen, wenn dieser ungleich dem Entwickler des Vorgangs ist).. je mehr Vorgänge bei ihm legen, umso größer wird der Papierstapel
+_Zurzeit nichts offen._
 
 ## Erledigt
 - [x] session-dashboard v0.125.0: Eigene Settings-Oberfläche direkt im Dashboard (`lib/settingsView.js`, eingebunden über `⚙️` und Tab-Toolbars in `lib/boardPanel.js` & `extension.js`): alle 103 Einstellungen aus `package.json` in 8 Themenbereichen (inkl. Suche, „Nur Geänderte“-Filter, Reset, Ordner-/Datei-Picker, Ereignis-Matrix mit direktem `▶`-Soundtest, Key-Value-/Tabellen-/Chip-/Prompt-Editoren sowie Verbindungs-Tests für Jenkins & JIRA), direktes `🎛️`-Schnell-Popover an der Tab-Leiste mit Einrichtungs-Warnungen, vollständige Live-Synchronisation aller Tabs (`auditsEnabled`/`logsEnabled` + `onDidChangeConfiguration` + Bugfix `this.render` → `this.update` in `onJenkinsConfigChanged`/`onReleasesConfigChanged`/`onMyIssuesConfigChanged`) und `defaultTab`-Normalisierung (`sessions` → `board`) (`test/check-settings-view.js`, `test/check-webviews.js`) *(10.12.2026, [Plan](.agents/plans/2026-12-10_eigene-settings-oberflaeche-und-tab-steuerung.md))*
