@@ -2,6 +2,10 @@
 
 Alle sichtbaren Änderungen an der VS-Code-Extension, neueste Version oben.
 
+## [0.125.1] – 18.12.2026
+
+- **Fix: Copilot-Chat-Link übernimmt den Prompt vollständig:** Beim Button „In VS Code analysieren“ aus CF DevTools wurde der Prompt am ersten `&` der Request-URL abgeschnitten (und `+` zu Leerzeichen); Kennzahlen und JSON-Pfad fehlten dadurch. Jetzt kommt der Prompt unverändert an.
+
 ## [0.125.0] – 10.12.2026
 
 - **Eigene Settings-Oberfläche im Dashboard:** Alle Einstellungen lassen sich jetzt direkt im Dashboard über ⚙️ in 8 übersichtlichen Themenbereichen samt Suche, „Nur Geänderte“-Filter, Datei-/Ordner-Auswahl, Sound-Probehören in einer Ereignis-Matrix, Tabellen-/Chip-Editoren für JIRA-Felder und Logs-Tasks sowie Verbindungstests für Jenkins und JIRA pflegen.
